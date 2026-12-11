@@ -62,16 +62,16 @@ tr.me td{background:var(--grnS)}
 .adm button{border:1px solid var(--red);background:none;border-radius:8px;min-height:40px;padding:0 10px;font-size:14px}
 ol.rules li{margin:8px 0}
 .tree{display:flex;gap:10px;overflow-x:auto;padding-bottom:12px;scroll-snap-type:x proximity}
-.col{flex:none;width:168px;display:flex;flex-direction:column;justify-content:space-around;scroll-snap-align:start}
-.col h3{font-size:18px;margin:0 0 6px;color:var(--mut)}
-.cb{display:flex;flex-direction:column;justify-content:space-around;flex:1}
-.bm{border:1px solid var(--line);border-radius:8px;background:var(--card);font-size:13px;margin:4px 0;overflow:hidden}
+.col{flex:none;width:172px;scroll-snap-align:start}
+.col h3{font-size:18px;margin:0;height:30px;color:var(--mut)}
+.sl{display:flex;align-items:center}.sl .bm{width:100%}
+.bm{border:1px solid var(--line);border-radius:8px;background:var(--card);font-size:13px;overflow:hidden;min-height:84px;display:flex;flex-direction:column}
 .bm div{display:flex;justify-content:space-between;gap:6px;padding:5px 8px;white-space:nowrap}
 .bm div+div{border-top:1px solid var(--line)}
 .bm span:first-child{overflow:hidden;text-overflow:ellipsis}
 .bm .wn{font-weight:700;color:var(--grn)}
 .bm .tp{box-shadow:inset 3px 0 0 var(--red)}
-.bm .bt{font-size:12px;color:var(--mut);padding:3px 8px;background:var(--bg)}
+.bm .bt{font-size:12px;color:var(--mut);padding:3px 8px;background:var(--bg);margin-top:auto}
 </style>
 <style>
 .tk{background:var(--red);color:#fff;overflow:hidden;white-space:nowrap;font-weight:700;min-height:40px;display:flex;align-items:center}
@@ -210,21 +210,22 @@ function rBaum(){
   const cols=[];
   if(bq<4){for(let r=1;r<=5;r++){const n=RN[r].c/4;cols.push({r,from:bq*n,to:bq*n+n})}}
   else{for(let r=5;r<=7;r++)cols.push({r,from:0,to:RN[r].c})}
-  const H=(cols[0].to-cols[0].from)*86+30;
+  const S=96,r0=cols[0].r;
   h+=`<div class="tree">`;
   for(const c of cols){
-    h+=`<div class="col" style="min-height:${H}px"><h3>${RN[c.r].n}</h3><div class="cb">`;
+    const sh=S*2**(c.r-r0);
+    h+=`<div class="col"><h3>${RN[c.r].n}</h3>`;
     for(let i=c.from;i<c.to;i++){
       const id=c.r+"-"+i,pl=players(c.r,i),x=res(id),sc=x?String(x.s).split("-"):["",""];
       const mp=mine&&mine.picks[id];const mw=mp&&(mp.w===0||mp.w===1)?mp.w:null;
       const row=k=>`<div class="${x&&x.w===k?"wn":""} ${mw===k?"tp":""}"><span>${pl[k]?esc(pl[k]):'<span class="note">offen</span>'}${pl[k]&&SEED[pl[k]]?` <span class="sd">${SEED[pl[k]]}</span>`:""}</span><span>${esc(sc[k]||"")}</span></div>`;
       const st=startOf(id);const ses=st?new Date(st).toLocaleString("de-DE",{weekday:"short",day:"2-digit",month:"2-digit"})+" · "+(new Date(st).getHours()<17?"Nachmittag":"Abend")+" "+new Date(st).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"}):"";
-      h+=`<div class="bm">${row(0)}${row(1)}${ses&&!x?`<div class="bt">${esc(ses)}</div>`:""}</div>`;
+      h+=`<div class="sl" style="height:${sh}px"><div class="bm">${row(0)}${row(1)}${ses&&!x?`<div class="bt">${esc(ses)}</div>`:""}</div></div>`;
     }
-    h+=`</div></div>`;
+    h+=`</div>`;
   }
   const ch=winner(7,0);
-  if(bq===4)h+=`<div class="col" style="min-height:${H}px"><h3>Weltmeister</h3><div class="cb"><div class="bm"><div class="${ch?"wn":""}"><span>${ch?esc(ch):'<span class="note">offen</span>'}</span><span>${ch?"🏆":""}</span></div></div></div></div>`;
+  if(bq===4)h+=`<div class="col"><h3>Weltmeister</h3><div class="sl" style="height:${S*4}px"><div class="bm" style="min-height:0"><div class="${ch?"wn":""}"><span>${ch?esc(ch):'<span class="note">offen</span>'}</span></div></div></div></div>`;
   return h+`</div>`;
 }
 function rRegeln(){return `<div class="sec"><h2>So funktioniert's</h2></div><ol class="rules">
