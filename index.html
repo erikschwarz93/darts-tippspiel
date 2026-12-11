@@ -111,9 +111,14 @@ function winner(r,i){const x=res(r+"-"+i);if(!x)return null;return players(r,i)[
 const startOf=id=>(meta.start||{})[id]||START0[id]||null;
 function locked(id){if(res(id))return true;const s=startOf(id);return !!s&&Date.now()>=new Date(s).getTime()}
 const champLocked=()=>Date.now()>=new Date(CHAMP_LOCK).getTime();
+const NINE_LOCK="2026-12-12T13:30:00+01:00";
+const nineLocked=()=>Date.now()>=new Date(NINE_LOCK).getTime();
+const NAMES=DRAW.flatMap(d=>[d[0],d[1]]).sort((a,b)=>(SEED[a]||99)-(SEED[b]||99)||a.localeCompare(b));
+const nineList=()=>Array.isArray(meta.nine)?meta.nine.filter(n=>typeof n==="string"):[];
+function ninePts(t){const L=nineList(),over=!!winner(7,0);let yn=null;if(L.length)yn="ja";else if(over)yn="nein";const a=yn&&t.nine===yn?5:0;const pl=(Array.isArray(t.nineP)?t.nineP:[]).filter(n=>L.includes(n)).length*5;return a+pl}
 function scores(bo){const t=(bo+1)/2,a=[];for(let l=0;l<t;l++)a.push(t+"-"+l);for(let l=t-1;l>=0;l--)a.push(l+"-"+t);return a}
 function pts(p,id){const x=res(id);if(!x||!p||(p.w!==0&&p.w!==1))return null;return p.w===x.w?1:0}
-function score(t){let p=0,w=0,e=0;const pk=t.picks||{};for(const id in pk){const v=pts(pk[id],id);if(v==null)continue;p+=v;if(v>0)w++}const c=winner(7,0);const cp=c&&t.champ===c?10:0;return{p:p+cp,w,e,cp}}
+function score(t){let p=0,w=0,e=0;const pk=t.picks||{};for(const id in pk){const v=pts(pk[id],id);if(v==null)continue;p+=v;if(v>0)w++}const c=winner(7,0);const cp=c&&t.champ===c?10:0;const np=ninePts(t);return{p:p+cp+np,w,e,cp,np}}
 function all(){const o=[];for(let r=1;r<=7;r++)for(let i=0;i<RN[r].c;i++){const pl=players(r,i);o.push({r,i,id:r+"-"+i,pl,known:!!(pl[0]&&pl[1])})}return o}
 const seedT=n=>SEED[n]?` <span class="sd">(${SEED[n]})</span>`:"";
 const fmt=s=>new Date(s).toLocaleString("de-DE",{weekday:"short",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})+" Uhr";
@@ -139,6 +144,11 @@ function rTipp(){
   const cl=champLocked();
   const names=DRAW.flatMap(d=>[d[0],d[1]]).sort((a,b)=>(SEED[a]||99)-(SEED[b]||99)||a.localeCompare(b));
   let h=`<div class="box"><h2>Dein Weltmeister</h2><p class="note">10 Punkte, wenn er den Titel holt. ${cl?"Tippschluss ist vorbei.":"Tippbar bis "+fmt(CHAMP_LOCK)+"."}</p><select class="in" id="champ" ${cl?"disabled":""}><option value="">– Spieler wählen –</option>${names.map(n=>`<option value="${esc(n)}" ${mine.champ===n?"selected":""}>${esc(n)}${SEED[n]?" ("+SEED[n]+")":""}</option>`).join("")}</select></div>`;
+  {const nl=nineLocked(),np=mine.nineP||[];
+  h+=`<div class="box"><h2>9-Darter</h2><p class="note">Fällt im Turnier ein 9-Darter? Richtig getippt: 5 Punkte. Bei „Ja“ kannst du bis zu 3 Spieler wählen, jeder Treffer gibt 5 Punkte. ${nl?"Tippschluss ist vorbei.":"Tippbar bis "+fmt(NINE_LOCK)+"."}</p><div class="chips"><button class="chip" data-nine="ja" aria-pressed="${mine.nine==="ja"}" ${nl?"disabled":""}>Ja</button><button class="chip" data-nine="nein" aria-pressed="${mine.nine==="nein"}" ${nl?"disabled":""}>Nein</button></div>`;
+  if(mine.nine==="ja")for(let k=0;k<3;k++)h+=`<p><select class="in" id="np${k}" ${nl?"disabled":""}><option value="">– ${k+1}. Spieler (optional) –</option>${NAMES.map(n=>`<option value="${esc(n)}" ${np[k]===n?"selected":""}>${esc(n)}${SEED[n]?" ("+SEED[n]+")":""}</option>`).join("")}</select></p>`;
+  const L=nineList();if(L.length)h+=`<p class="note">Bisher geworfen: ${L.map(esc).join(", ")}</p>`;
+  h+=`</div>`;}
   const open=all().filter(m=>m.known&&!locked(m.id)),done=open.filter(m=>{const w=mine.picks[m.id]?.w;return w===0||w===1}).length;
   h+=`<div class="chips"><button class="chip" data-tf="open" aria-pressed="${tf==="open"}">Offene Spiele (${open.length})</button><button class="chip" data-tf="all" aria-pressed="${tf==="all"}">Alle mit Ergebnis</button></div>`;
   if(tf==="open")h+=`<p class="note">${done} von ${open.length} offenen Spielen getippt. Neue Paarungen erscheinen, sobald die Sieger feststehen.</p>`;
@@ -177,6 +187,7 @@ function rSpiele(){
     if(owner&&ed===m.id)h+=`<div class="adm">${scores(RN[sr].bo).map(s=>`<button data-res="${m.id}" data-s="${s}">${sx(s)}</button>`).join("")}${x?`<button data-res="${m.id}" data-s="">löschen</button>`:""}${!locked(m.id)?`<button data-lock="${m.id}">Tipps sperren</button>`:""}</div>`;
   }
   if(unk)h+=`<p class="note" style="margin-top:16px">${unk} ${unk===1?"Spiel steht":"Spiele stehen"} noch nicht fest – die Paarungen erscheinen, sobald die Vorrunde gespielt ist.</p>`;
+  if(owner){const L=nineList();h+=`<div class="box"><h2>9-Darter eintragen</h2><p class="note">Nur für dich sichtbar. Wer einen 9-Darter geworfen hat:</p>${L.length?L.map(n=>`<div class="meta" style="color:var(--ink);font-size:16px"><span>${esc(n)}</span><button class="chip" data-ndel="${esc(n)}">entfernen</button></div>`).join(""):'<p class="note">Noch keiner.</p>'}<p><select class="in" id="nsel"><option value="">– Spieler wählen –</option>${NAMES.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join("")}</select></p><p><button class="btn" data-nadd="1">Hinzufügen</button></p></div>`}
   if(owner)h+=`<details class="box"><summary style="font-weight:700;cursor:pointer;min-height:32px">Ergebnisse importieren (Code von Claude)</summary><p class="note">Hier den Ergebnis-Code einfügen, den du von Claude bekommst.</p><textarea class="in" id="imp" rows="4" style="font-family:monospace;font-size:14px"></textarea><p><button class="btn" data-imp="1">Importieren</button></p></details>`;
   return h;
 }
@@ -193,6 +204,7 @@ function rAlle(){
   const ps=tips.slice().sort((a,b)=>String(a.name).localeCompare(String(b.name)));
   const t=s=>s?new Date(s).getTime():0;
   let h=`<div class="sec"><h2>Alle Tipps</h2><span class="note">${ps.length} Mitspieler</span></div><p class="note">Die Tipps der anderen siehst du ab Tippschluss des jeweiligen Spiels. Bei offenen Spielen siehst du nur, wer schon getippt hat.</p>`;
+  {const L=nineList();if(nineLocked())h+=`<div class="box"><h2>9-Darter-Tipps</h2>${ps.map(p=>{const pn=Array.isArray(p.nineP)?p.nineP:[];return `<div class="meta" style="font-size:16px;color:var(--ink)"><span>${esc(p.name||"Unbekannt")}</span><span>${p.nine?esc(p.nine==="ja"?"Ja":"Nein"):"–"}${pn.length?" · "+pn.map(n=>esc(n)+(L.includes(n)?' <span class="ok">✓</span>':"")).join(", "):""}${ninePts(p)?` <span class="ok">+${ninePts(p)}</span>`:""}</span></div>`}).join("")}${L.length?`<p class="note">Geworfen: ${L.map(esc).join(", ")}</p>`:""}</div>`;else h+=`<div class="box"><h2>9-Darter-Tipps</h2><p class="note">Sichtbar ab ${esc(fmt(NINE_LOCK))}. Abgegeben: ${ps.filter(p=>p.nine).length} von ${ps.length}.</p></div>`;}
   if(champLocked())h+=`<div class="box"><h2>Weltmeister-Tipps</h2>${ps.map(p=>{const c=winner(7,0);return `<div class="meta" style="font-size:16px;color:var(--ink)"><span>${esc(p.name||"Unbekannt")}</span><span>${esc(p.champ||"–")}${c?(p.champ===c?' <span class="ok">✓ +10</span>':' <span class="bad">✗</span>'):""}</span></div>`}).join("")}</div>`;
   else h+=`<div class="box"><h2>Weltmeister-Tipps</h2><p class="note">Sichtbar ab ${esc(fmt(CHAMP_LOCK))}. Abgegeben: ${ps.filter(p=>p.champ).length} von ${ps.length}.</p></div>`;
   const ms=all().filter(m=>m.known);
@@ -239,6 +251,7 @@ function rRegeln(){return `<div class="sec"><h2>So funktioniert's</h2></div><ol 
 <li>Tippe bei jedem Spiel den Sieger.</li>
 <li><b>Richtiger Sieger: 1 Punkt.</b></li>
 <li><b>Weltmeister-Tipp: 10 Punkte</b>, tippbar bis zum Start der 2. Runde (${esc(fmt(CHAMP_LOCK))}).</li>
+<li><b>9-Darter:</b> Ja/Nein richtig 5 Punkte, dazu 5 Punkte für jeden deiner bis zu 3 Spieler, der einen 9-Darter wirft. Tippbar bis ${esc(fmt(NINE_LOCK))}. „Nein“ wird erst nach dem Finale gewertet.</li>
 <li>Tippschluss ist der Beginn der Session, in der das Spiel läuft. Bis dahin kannst du deinen Tipp ändern.</li>
 <li>Nach jeder Runde erscheinen die neuen Paarungen mit den Siegern automatisch und können neu getippt werden.</li>
 <li>Bei Punktgleichheit teilen sich die Spieler den Platz.</li></ol>
@@ -258,7 +271,7 @@ function save(){clearTimeout(tmr);tmr=setTimeout(flush,500)}
 async function flush(){
   tmr=null;if(saving){pending=true;return}
   saving=true;setSt("Speichere …");
-  try{await setDoc(doc(db,"tipps",uid),{uid,name:mine.name,champ:mine.champ||"",picks:mine.picks,ts:Date.now()});setSt("Gespeichert ✓")}
+  try{await setDoc(doc(db,"tipps",uid),{uid,name:mine.name,champ:mine.champ||"",nine:mine.nine||"",nineP:mine.nineP||[],picks:mine.picks,ts:Date.now()});setSt("Gespeichert ✓")}
   catch(e){setSt("Speichern hat nicht geklappt. Bitte nochmal tippen.")}
   saving=false;if(pending){pending=false;flush()}
 }
@@ -266,7 +279,7 @@ async function setRes(id,s,lockNow,imp){
   try{
     const ref=doc(db,"wm","meta"),sn=await getDoc(ref);
     const d=sn.exists()?JSON.parse(JSON.stringify(sn.data())):{};d.results=d.results||{};d.start=d.start||{};
-    if(imp){Object.assign(d.results,imp.results||{});Object.assign(d.start,imp.start||{});if(typeof imp.ticker==="string"){d.ticker=imp.ticker.slice(0,300);d.tickerTs=Date.now()}}
+    if(imp){Object.assign(d.results,imp.results||{});Object.assign(d.start,imp.start||{});if(Array.isArray(imp.nine))d.nine=imp.nine.filter(n=>typeof n==="string").slice(0,40);}
     else if(lockNow)d.start[id]=new Date().toISOString();
     else if(!s)delete d.results[id];
     else{const[a,b]=s.split("-").map(Number);d.results[id]={w:a>b?0:1,s}}
@@ -282,6 +295,9 @@ $("#view").addEventListener("click",e=>{
   if(d.tf){tf=d.tf;render();return}
   if(d.sr){sr=+d.sr;render();return}
   if(d.bq){bq=+d.bq;render();return}
+  if(d.nine&&mine&&!nineLocked()){mine.nine=mine.nine===d.nine?"":d.nine;if(mine.nine!=="ja")mine.nineP=[];save();render();return}
+  if(d.nadd&&owner){const v=$("#nsel").value;if(!v)return;const L=nineList();if(!L.includes(v))L.push(v);setRes(null,null,false,{nine:L});return}
+  if(d.ndel&&owner){setRes(null,null,false,{nine:nineList().filter(n=>n!==d.ndel)});return}
   if(d.ed&&owner){ed=ed===d.ed?null:d.ed;render();return}
   if(d.imp&&owner){let o;try{o=JSON.parse($("#imp").value)}catch(_){setSt("Der Code ist ungültig.");return}if(!o||typeof o!=="object"){setSt("Der Code ist ungültig.");return}setRes(null,null,false,o);return}
   if(d.reset){const em=$("#em").value.trim();if(!em){msg="Bitte erst die E-Mail eintragen.";render();return}sendPasswordResetEmail(auth,em).then(()=>{msg="";setSt("E-Mail zum Zurücksetzen verschickt.")}).catch(er=>{msg=authErr(er);render()});return}
@@ -291,7 +307,8 @@ $("#view").addEventListener("click",e=>{
   if(d.pick){const id=d.pick;if(locked(id))return;const w=+d.w,c=mine.picks[id]||{};mine.picks[id]=c.w===w?{w,s:c.s||null}:{w,s:null};save();render()}
   if(d.sc){const id=d.sc;if(locked(id))return;const c=mine.picks[id]||{};mine.picks[id]={w:c.w,s:c.s===d.s?null:d.s};save();render()}
 });
-$("#view").addEventListener("change",e=>{if(e.target.id==="champ"&&mine&&!champLocked()){mine.champ=e.target.value;save()}});
+$("#view").addEventListener("change",e=>{if(e.target.id==="champ"&&mine&&!champLocked()){mine.champ=e.target.value;save()}
+  if(/^np\d$/.test(e.target.id)&&mine&&!nineLocked()){const a=[0,1,2].map(k=>($("#np"+k)||{}).value||"");mine.nineP=a.filter((v,i)=>v&&a.indexOf(v)===i);save()}});
 function authMsg(t){msg=t;const em=($("#em")||{}).value||"";if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();render();const f=$("#em");if(f)f.value=em}
 function doAuth(reg){
   const em=($("#em")||{}).value||"",pw=($("#pw")||{}).value||"";
@@ -304,7 +321,7 @@ function doAuth(reg){
 const authErr=e=>({"auth/unauthorized-domain":"Diese Seite ist bei Firebase noch nicht freigegeben (Autorisierte Domains).","auth/operation-not-allowed":"Anmeldung per E-Mail/Passwort ist bei Firebase nicht aktiviert.","auth/too-many-requests":"Zu viele Versuche. Bitte kurz warten.","auth/network-request-failed":"Keine Internetverbindung.","auth/invalid-credential":"E-Mail oder Passwort falsch. Noch kein Konto? Dann „Neu registrieren“ tippen.","auth/wrong-password":"E-Mail oder Passwort falsch.","auth/user-not-found":"Kein Konto mit dieser E-Mail. Bitte registrieren.","auth/email-already-in-use":"Diese E-Mail ist schon registriert. Bitte anmelden.","auth/weak-password":"Das Passwort braucht mindestens 6 Zeichen.","auth/invalid-email":"Die E-Mail ist ungültig."}[e.code]||"Das hat nicht geklappt ("+(e.code||"Fehler")+").");
 $("#view").addEventListener("submit",e=>{e.preventDefault();
   if(e.target.id==="au"){doAuth(false);return}
-  if(e.target.id!=="su")return;const n=$("#nm").value.trim();if(!n){msg="Bitte einen Namen eingeben.";render();return}if(tips.some(t=>t.uid!==uid&&String(t.name).toLowerCase()===n.toLowerCase())){msg="Den Namen gibt es schon.";render();return}msg="";mine={name:n,champ:"",picks:{}};$("#nm").blur();flush();render()});
+  if(e.target.id!=="su")return;const n=$("#nm").value.trim();if(!n){msg="Bitte einen Namen eingeben.";render();return}if(tips.some(t=>t.uid!==uid&&String(t.name).toLowerCase()===n.toLowerCase())){msg="Den Namen gibt es schon.";render();return}msg="";mine={name:n,champ:"",nine:"",nineP:[],picks:{}};$("#nm").blur();flush();render()});
 document.addEventListener("focusout",()=>setTimeout(()=>{if(dirty)render()},0));
 
 {const g=['<circle r="99" fill="#1c1c1c"/>'],P=(r,a)=>(r*Math.cos(a)).toFixed(2)+" "+(r*Math.sin(a)).toFixed(2);
@@ -316,13 +333,13 @@ g.push('<circle r="10" fill="#138a43"/><circle r="4.5" fill="#d7262b"/>');$("#bo
 render();
 setInterval(()=>{if(!saving)render()},60000);
 let auth=null;
-function useMine(){const m=uid&&tips.find(t=>t.uid===uid);if(m&&!saving&&!pending&&!tmr)mine={name:m.name||"",champ:m.champ||"",picks:JSON.parse(JSON.stringify(m.picks||{}))}}
+function useMine(){const m=uid&&tips.find(t=>t.uid===uid);if(m&&!saving&&!pending&&!tmr)mine={name:m.name||"",champ:m.champ||"",nine:m.nine||"",nineP:Array.isArray(m.nineP)?m.nineP.slice(0,3):[],picks:JSON.parse(JSON.stringify(m.picks||{}))}}
 if(!CONFIG||!CONFIG.firebase||!CONFIG.firebase.apiKey||String(CONFIG.firebase.apiKey).includes("HIER")){setSt("");render()}
 else{
   const app=initializeApp(CONFIG.firebase);auth=getAuth(app);db=getFirestore(app);
   const admins=(CONFIG.adminEmails||[]).map(x=>String(x).toLowerCase());
   const to=setTimeout(()=>{if(!ready)setSt("Die Verbindung dauert länger als üblich …")},10000);
-  onSnapshot(doc(db,"wm","meta"),s=>{if(s.exists()){const d=s.data()||{};meta={results:d.results||{},start:d.start||{},ticker:d.ticker||"",tickerTs:d.tickerTs||0}}render()},()=>{});
+  onSnapshot(doc(db,"wm","meta"),s=>{if(s.exists()){const d=s.data()||{};meta={results:d.results||{},start:d.start||{},nine:Array.isArray(d.nine)?d.nine:[]}}render()},()=>{});
   onSnapshot(collection(db,"tipps"),q=>{
     clearTimeout(to);
     tips=q.docs.map(d=>{const v=d.data()||{};return Object.assign({},v,{uid:v.uid||d.id})});
