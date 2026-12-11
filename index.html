@@ -118,7 +118,7 @@ function card(m){
 
 function rTipp(){
   if(!db)return `<div class="box"><h2>Noch nicht eingerichtet</h2><p>In der Datei config.js fehlen die Firebase-Daten. Siehe ANLEITUNG.md.</p></div>`;
-  if(!uid)return `<div class="box"><h2>Anmelden</h2><p>Melde dich mit E-Mail und Passwort an. Beim ersten Mal auf „Neu registrieren“ tippen.</p><form id="au"><p><input class="in" id="em" type="email" placeholder="E-Mail" autocomplete="email" required></p><p><input class="in" id="pw" type="password" placeholder="Passwort (mind. 6 Zeichen)" autocomplete="current-password" required minlength="6"></p><p style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-a="in">Anmelden</button><button class="chip" data-a="reg">Neu registrieren</button><button class="chip" type="button" data-reset="1">Passwort vergessen</button></p></form>${msg?`<p class="bad">${esc(msg)}</p>`:""}</div>`;
+  if(!uid)return `<div class="box"><h2>Anmelden</h2><p>Melde dich mit E-Mail und Passwort an. Beim ersten Mal auf „Neu registrieren“ tippen.</p><form id="au" novalidate><p><input class="in" id="em" type="email" placeholder="E-Mail" autocomplete="email" required></p><p><input class="in" id="pw" type="password" placeholder="Passwort (mind. 6 Zeichen)" autocomplete="current-password" required minlength="6"></p><p style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" data-a="in">Anmelden</button><button class="chip" type="button" data-a="reg">Neu registrieren</button><button class="chip" type="button" data-reset="1">Passwort vergessen</button></p></form>${msg?`<p class="bad">${esc(msg)}</p>`:""}</div>`;
   if(!mine&&!ready)return `<p class="note">Lade deine Tipps …</p>`;
   if(!mine)return `<div class="box"><h2>Mitspielen</h2><p>Wähle einen Spielernamen für die Rangliste.</p><form id="su"><input class="in" id="nm" maxlength="30" placeholder="Spielername" autocomplete="nickname" required><p><button class="btn">Anmelden</button></p></form>${msg?`<p class="bad">${esc(msg)}</p>`:""}</div>`;
   const cl=champLocked();
@@ -207,7 +207,7 @@ document.querySelector("nav").addEventListener("click",e=>{const b=e.target.clos
 window.addEventListener("hashchange",()=>{const h=location.hash.slice(1);if(TABS.includes(h)&&h!==tab){tab=h;render()}});
 $("#view").addEventListener("click",e=>{
   const b=e.target.closest("button");if(!b)return;const d=b.dataset;
-  if(d.a){lastA=d.a;return}
+  if(d.a){doAuth(d.a==="reg");return}
   if(d.tf){tf=d.tf;render();return}
   if(d.sr){sr=+d.sr;render();return}
   if(d.imp&&owner){let o;try{o=JSON.parse($("#imp").value)}catch(_){setSt("Der Code ist ungültig.");return}if(!o||typeof o!=="object"){setSt("Der Code ist ungültig.");return}setRes(null,null,false,o);return}
@@ -219,10 +219,18 @@ $("#view").addEventListener("click",e=>{
   if(d.sc){const id=d.sc;if(locked(id))return;const c=mine.picks[id]||{};mine.picks[id]={w:c.w,s:c.s===d.s?null:d.s};save();render()}
 });
 $("#view").addEventListener("change",e=>{if(e.target.id==="champ"&&mine&&!champLocked()){mine.champ=e.target.value;save()}});
-let lastA="in";
+function authMsg(t){msg=t;const em=($("#em")||{}).value||"";if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();render();const f=$("#em");if(f)f.value=em}
+function doAuth(reg){
+  const em=($("#em")||{}).value||"",pw=($("#pw")||{}).value||"";
+  if(!em.trim()||!em.includes("@")){authMsg("Bitte eine gültige E-Mail eingeben.");return}
+  if(pw.length<6){authMsg("Das Passwort braucht mindestens 6 Zeichen.");return}
+  if(!auth){authMsg("Firebase ist nicht verbunden. Seite neu laden.");return}
+  msg="";setSt(reg?"Registriere …":"Melde an …");
+  (reg?createUserWithEmailAndPassword:signInWithEmailAndPassword)(auth,em.trim(),pw).then(()=>setSt("")).catch(er=>{setSt("");authMsg(authErr(er))});
+}
 const authErr=e=>({"auth/unauthorized-domain":"Diese Seite ist bei Firebase noch nicht freigegeben (Autorisierte Domains).","auth/operation-not-allowed":"Anmeldung per E-Mail/Passwort ist bei Firebase nicht aktiviert.","auth/too-many-requests":"Zu viele Versuche. Bitte kurz warten.","auth/network-request-failed":"Keine Internetverbindung.","auth/invalid-credential":"E-Mail oder Passwort falsch. Noch kein Konto? Dann „Neu registrieren“ tippen.","auth/wrong-password":"E-Mail oder Passwort falsch.","auth/user-not-found":"Kein Konto mit dieser E-Mail. Bitte registrieren.","auth/email-already-in-use":"Diese E-Mail ist schon registriert. Bitte anmelden.","auth/weak-password":"Das Passwort braucht mindestens 6 Zeichen.","auth/invalid-email":"Die E-Mail ist ungültig."}[e.code]||"Das hat nicht geklappt ("+(e.code||"Fehler")+").");
 $("#view").addEventListener("submit",e=>{e.preventDefault();
-  if(e.target.id==="au"){const em=$("#em").value.trim(),pw=$("#pw").value,reg=lastA==="reg";lastA="in";msg="";setSt(reg?"Registriere …":"Melde an …");(reg?createUserWithEmailAndPassword:signInWithEmailAndPassword)(auth,em,pw).then(()=>setSt("")).catch(er=>{setSt("");msg=authErr(er);render()});return}
+  if(e.target.id==="au"){doAuth(false);return}
   if(e.target.id!=="su")return;const n=$("#nm").value.trim();if(!n){msg="Bitte einen Namen eingeben.";render();return}if(tips.some(t=>t.uid!==uid&&String(t.name).toLowerCase()===n.toLowerCase())){msg="Den Namen gibt es schon.";render();return}msg="";mine={name:n,champ:"",picks:{}};$("#nm").blur();flush();render()});
 document.addEventListener("focusout",()=>setTimeout(()=>{if(dirty)render()},0));
 
