@@ -61,9 +61,27 @@ tr.me td{background:var(--grnS)}
 .adm{display:flex;gap:4px;flex-wrap:wrap;justify-content:center;margin-top:8px;border-top:1px dashed var(--line);padding-top:8px}
 .adm button{border:1px solid var(--red);background:none;border-radius:8px;min-height:40px;padding:0 10px;font-size:14px}
 ol.rules li{margin:8px 0}
+.tree{display:flex;gap:10px;overflow-x:auto;padding-bottom:12px;scroll-snap-type:x proximity}
+.col{flex:none;width:168px;display:flex;flex-direction:column;justify-content:space-around;scroll-snap-align:start}
+.col h3{font-size:18px;margin:0 0 6px;color:var(--mut)}
+.cb{display:flex;flex-direction:column;justify-content:space-around;flex:1}
+.bm{border:1px solid var(--line);border-radius:8px;background:var(--card);font-size:13px;margin:4px 0;overflow:hidden}
+.bm div{display:flex;justify-content:space-between;gap:6px;padding:5px 8px;white-space:nowrap}
+.bm div+div{border-top:1px solid var(--line)}
+.bm span:first-child{overflow:hidden;text-overflow:ellipsis}
+.bm .wn{font-weight:700;color:var(--grn)}
+.bm .tp{box-shadow:inset 3px 0 0 var(--red)}
 </style>
+<style>
+.tk{background:var(--red);color:#fff;overflow:hidden;white-space:nowrap;font-weight:700;min-height:40px;display:flex;align-items:center}
+.tk span{display:inline-block;padding-left:100%;animation:tk 40s linear infinite}
+.tk:hover span{animation-play-state:paused}
+@keyframes tk{to{transform:translateX(-100%)}}
+@media (prefers-reduced-motion:reduce){.tk{white-space:normal}.tk span{padding:8px 16px}}
+</style>
+<div class="tk" id="tk" hidden><span id="tkt"></span></div>
 <nav><div class="w">
-<button data-t="tipp" aria-selected="true">Tippen</button><button data-t="spiele" aria-selected="false">Spiele</button><button data-t="alle" aria-selected="false">Alle Tipps</button><button data-t="rang" aria-selected="false">Rangliste</button><button data-t="regeln" aria-selected="false">Regeln</button>
+<button data-t="tipp" aria-selected="true">Tippen</button><button data-t="spiele" aria-selected="false">Spiele</button><button data-t="baum" aria-selected="false">Turnierbaum</button><button data-t="alle" aria-selected="false">Alle Tipps</button><button data-t="rang" aria-selected="false">Rangliste</button><button data-t="regeln" aria-selected="false">Regeln</button>
 </div></nav>
 <main class="w"><p id="status">Lade Tippspiel …</p><div id="view"></div><p class="note" style="margin:40px 0 24px">Auslosung und Spielplan: PDC, Stand 30.11.2026. Zeiten in deutscher Zeit.</p></main>
 <script type="module">
@@ -79,12 +97,12 @@ const DRAW=[["Luke Littler","Christian Kist",1],["Maik Kuivenhoven","Adam Sevada
 const SESS=[["2026-12-11T20:00","Joe Cullen","Max Hopp","Luke Littler","Jeffrey de Graaf"],["2026-12-12T13:30","Scott Williams","Cameron Menzies","Callan Rydz","Wessel Nijman"],["2026-12-12T20:00","Maik Kuivenhoven","Niels Zonneveld","James Wade","Gabriel Clemens"],["2026-12-13T13:30","Ian White","Connor Scutt","Andrew Gilding","Chris Dobey"],["2026-12-13T20:00","Madars Razma","Lukas Wenig","Gian van Veen","Gary Anderson"],["2026-12-14T13:30","Kim Huybrechts","Rob Cross","Ross Smith","Michael Smith"],["2026-12-14T20:00","Justin Hood","Daryl Gurney","Alan Soutar","Ryan Searle"],["2026-12-15T13:30","Cristo Reyes","James Hurrell","Jonny Clayton","Damon Heta"],["2026-12-15T20:00","Sebastian Bialecki","Rob Owen","Kevin Doets","Josh Rock"],["2026-12-16T13:30","Karel Sedlacek","Raymond van Barneveld","Luke Humphries","Niko Springer"],["2026-12-16T20:00","Mensur Suljovic","Ritchie Edhouse","Dirk van Duijvenbode","Stephen Bunting"],["2026-12-17T20:00","Bradley Brooks","Jermaine Wattimena","Gerwyn Price","Ricky Evans"],["2026-12-18T13:30","Brendan Dolan","Ryan Joyce","Peter Wright","Martin Schindler"],["2026-12-18T20:00","Mickey Mansell","Keane Barry","Michael van Gerwen","William O'Connor"],["2026-12-19T13:30","Richard Veenstra","Dave Chisnall","Krzysztof Ratajski","Danny Noppert"],["2026-12-19T20:00","Mike De Decker","Ricardo Pietreczko","Nathan Aspinall","Luke Woodhouse"]];
 const CHAMP_LOCK="2026-12-20T13:30:00+01:00";
 const RN=[null,{n:"1. Runde",bo:5,c:64},{n:"2. Runde",bo:5,c:32},{n:"3. Runde",bo:7,c:16},{n:"Achtelfinale",bo:7,c:8},{n:"Viertelfinale",bo:9,c:4},{n:"Halbfinale",bo:11,c:2},{n:"Finale",bo:13,c:1}];
-const TABS=["tipp","spiele","alle","rang","regeln"];
+const TABS=["tipp","spiele","baum","alle","rang","regeln"];
 const SEED={};DRAW.forEach(d=>{if(d[2])SEED[d[0]]=d[2]});
 const START0={};
 SESS.forEach(s=>s.slice(1).forEach(nm=>{const i=DRAW.findIndex(d=>d[0]===nm||d[1]===nm);if(i>=0)START0["1-"+i]=s[0]+":00+01:00"}));
 let meta={results:{},start:{}},tips=[],uid=null,owner=false,db=null,ready=false,mine=null;
-let tab=TABS.includes(location.hash.slice(1))?location.hash.slice(1):"tipp",tf="open",sr=null,saving=false,pending=false,tmr=null,dirty=false,msg="";
+let bq=0;let tab=TABS.includes(location.hash.slice(1))?location.hash.slice(1):"tipp",tf="open",sr=null,saving=false,pending=false,tmr=null,dirty=false,msg="";
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const setSt=t=>{$("#status").textContent=t};
@@ -152,7 +170,7 @@ function rSpiele(){
     if(owner&&kn)h+=`<div class="adm">${scores(RN[sr].bo).map(s=>`<button data-res="${id}" data-s="${s}">${sx(s)}</button>`).join("")}${x?`<button data-res="${id}" data-s="">löschen</button>`:""}${!locked(id)?`<button data-lock="${id}">Tipps sperren</button>`:""}</div>`;
     h+=`</div>`;
   }
-  if(owner)h+=`<p class="note">Nur der Admin sieht die roten Knöpfe: Ergebnis aus Sicht des linken Spielers eintragen.</p><div class="box"><h2>Ergebnisse importieren</h2><p class="note">Hier den Ergebnis-Code einfügen, den du von Claude bekommst.</p><textarea class="in" id="imp" rows="4" style="font-family:monospace;font-size:14px"></textarea><p><button class="btn" data-imp="1">Importieren</button></p></div>`;
+  if(owner)h+=`<p class="note">Nur der Admin sieht die roten Knöpfe: Ergebnis aus Sicht des linken Spielers eintragen.</p><div class="box"><h2>Ticker-Nachricht</h2><p class="note">Erscheint im roten Laufband, z. B. „Littler führt 2:0“. Leer lassen und speichern zum Entfernen.</p><input class="in" id="tkin" maxlength="300" value="${esc(meta.ticker||"")}"><p><button class="btn" data-tk="1">Ticker speichern</button></p></div><div class="box"><h2>Ergebnisse importieren</h2><p class="note">Hier den Ergebnis-Code einfügen, den du von Claude bekommst.</p><textarea class="in" id="imp" rows="4" style="font-family:monospace;font-size:14px"></textarea><p><button class="btn" data-imp="1">Importieren</button></p></div>`;
   return h;
 }
 
@@ -185,6 +203,28 @@ function rAlle(){
   }
   return h;
 }
+function rBaum(){
+  const views=["1. Viertel","2. Viertel","3. Viertel","4. Viertel","Finalrunde"];
+  let h=`<div class="chips">${views.map((v,k)=>`<button class="chip" data-bq="${k}" aria-pressed="${bq===k}">${v}</button>`).join("")}</div><p class="note">Seitlich wischen für die nächsten Runden. Rote Markierung: dein Tipp.</p>`;
+  const cols=[];
+  if(bq<4){for(let r=1;r<=5;r++){const n=RN[r].c/4;cols.push({r,from:bq*n,to:bq*n+n})}}
+  else{for(let r=5;r<=7;r++)cols.push({r,from:0,to:RN[r].c})}
+  const H=(cols[0].to-cols[0].from)*66+30;
+  h+=`<div class="tree">`;
+  for(const c of cols){
+    h+=`<div class="col" style="min-height:${H}px"><h3>${RN[c.r].n}</h3><div class="cb">`;
+    for(let i=c.from;i<c.to;i++){
+      const id=c.r+"-"+i,pl=players(c.r,i),x=res(id),sc=x?String(x.s).split("-"):["",""];
+      const mp=mine&&mine.picks[id];const mw=mp&&(mp.w===0||mp.w===1)?mp.w:null;
+      const row=k=>`<div class="${x&&x.w===k?"wn":""} ${mw===k?"tp":""}"><span>${pl[k]?esc(pl[k]):'<span class="note">offen</span>'}${pl[k]&&SEED[pl[k]]?` <span class="sd">${SEED[pl[k]]}</span>`:""}</span><span>${esc(sc[k]||"")}</span></div>`;
+      h+=`<div class="bm">${row(0)}${row(1)}</div>`;
+    }
+    h+=`</div></div>`;
+  }
+  const ch=winner(7,0);
+  if(bq===4)h+=`<div class="col" style="min-height:${H}px"><h3>Weltmeister</h3><div class="cb"><div class="bm"><div class="${ch?"wn":""}"><span>${ch?esc(ch):'<span class="note">offen</span>'}</span><span>${ch?"🏆":""}</span></div></div></div></div>`;
+  return h+`</div>`;
+}
 function rRegeln(){return `<div class="sec"><h2>So funktioniert's</h2></div><ol class="rules">
 <li>Melde dich unter „Tippen“ mit einem Spielernamen an.</li>
 <li>Tippe bei jedem Spiel den Sieger.</li>
@@ -195,13 +235,34 @@ function rRegeln(){return `<div class="sec"><h2>So funktioniert's</h2></div><ol 
 <li>Bei Punktgleichheit teilen sich die Spieler den Platz.</li></ol>
 <p class="note">Formate: 1. und 2. Runde Best of 5 Sätze, 3. Runde und Achtelfinale Best of 7, Viertelfinale Best of 9, Halbfinale Best of 11, Finale Best of 13.</p>`}
 
+let tkLast=null;
+function tickerText(){
+  const parts=[];
+  if(meta.ticker)parts.push("+++ "+meta.ticker);
+  const ms=all().filter(m=>m.known);
+  const tm=s=>s?new Date(s).getTime():0;
+  const now=Date.now();
+  const live=ms.filter(m=>!res(m.id)&&startOf(m.id)&&tm(startOf(m.id))<=now&&now-tm(startOf(m.id))<5*3600e3).sort((a,b)=>tm(startOf(a.id))-tm(startOf(b.id)));
+  if(live.length)parts.push("Jetzt im Ally Pally: "+live.map(m=>m.pl[0]+" – "+m.pl[1]).join(" · "));
+  const done=ms.filter(m=>res(m.id)).sort((a,b)=>b.r-a.r||tm(startOf(b.id))-tm(startOf(a.id))||b.i-a.i).slice(0,6);
+  if(done.length)parts.push("Ergebnisse: "+done.map(m=>{const x=res(m.id);return m.pl[0]+" "+String(x.s).replace("-",":")+" "+m.pl[1]}).join(" · "));
+  const next=ms.filter(m=>!locked(m.id)&&startOf(m.id)).sort((a,b)=>tm(startOf(a.id))-tm(startOf(b.id)));
+  if(next.length){const s0=startOf(next[0].id);const ses=next.filter(m=>startOf(m.id)===s0);parts.push("Als Nächstes, "+fmt(s0)+": "+ses.map(m=>m.pl[0]+" – "+m.pl[1]).join(" · "))}
+  return parts.join("   +++   ");
+}
+function renderTicker(){
+  const t=tickerText();if(t===tkLast)return;tkLast=t;
+  const el=$("#tk"),sp=$("#tkt");el.hidden=!t;sp.textContent=t;
+  sp.style.animationDuration=Math.max(20,Math.round(t.length*0.18))+"s";
+}
 function render(){
+  renderTicker();
   const a=document.activeElement;
   if(a&&a.matches&&a.matches("#view input,#view select")){dirty=true;return}
   dirty=false;
   document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.t===tab)));
   $("#me").textContent=mine&&mine.name?"Angemeldet als "+mine.name:"";
-  $("#view").innerHTML=tab==="tipp"?rTipp():tab==="spiele"?rSpiele():tab==="rang"?rRang():tab==="alle"?rAlle():rRegeln();
+  $("#view").innerHTML=tab==="tipp"?rTipp():tab==="spiele"?rSpiele():tab==="rang"?rRang():tab==="alle"?rAlle():tab==="baum"?rBaum():rRegeln();
 }
 
 function save(){clearTimeout(tmr);tmr=setTimeout(flush,500)}
@@ -216,7 +277,7 @@ async function setRes(id,s,lockNow,imp){
   try{
     const ref=doc(db,"wm","meta"),sn=await getDoc(ref);
     const d=sn.exists()?JSON.parse(JSON.stringify(sn.data())):{};d.results=d.results||{};d.start=d.start||{};
-    if(imp){Object.assign(d.results,imp.results||{});Object.assign(d.start,imp.start||{})}
+    if(imp){Object.assign(d.results,imp.results||{});Object.assign(d.start,imp.start||{});if(typeof imp.ticker==="string"){d.ticker=imp.ticker.slice(0,300);d.tickerTs=Date.now()}}
     else if(lockNow)d.start[id]=new Date().toISOString();
     else if(!s)delete d.results[id];
     else{const[a,b]=s.split("-").map(Number);d.results[id]={w:a>b?0:1,s}}
@@ -231,6 +292,8 @@ $("#view").addEventListener("click",e=>{
   if(d.a){doAuth(d.a==="reg");return}
   if(d.tf){tf=d.tf;render();return}
   if(d.sr){sr=+d.sr;render();return}
+  if(d.bq){bq=+d.bq;render();return}
+  if(d.tk&&owner){setRes(null,null,false,{ticker:$("#tkin").value.trim()});return}
   if(d.imp&&owner){let o;try{o=JSON.parse($("#imp").value)}catch(_){setSt("Der Code ist ungültig.");return}if(!o||typeof o!=="object"){setSt("Der Code ist ungültig.");return}setRes(null,null,false,o);return}
   if(d.reset){const em=$("#em").value.trim();if(!em){msg="Bitte erst die E-Mail eintragen.";render();return}sendPasswordResetEmail(auth,em).then(()=>{msg="";setSt("E-Mail zum Zurücksetzen verschickt.")}).catch(er=>{msg=authErr(er);render()});return}
   if(d.res!==undefined&&owner){setRes(d.res,d.s,false);return}
@@ -270,7 +333,7 @@ else{
   const app=initializeApp(CONFIG.firebase);auth=getAuth(app);db=getFirestore(app);
   const admins=(CONFIG.adminEmails||[]).map(x=>String(x).toLowerCase());
   const to=setTimeout(()=>{if(!ready)setSt("Die Verbindung dauert länger als üblich …")},10000);
-  onSnapshot(doc(db,"wm","meta"),s=>{if(s.exists()){const d=s.data()||{};meta={results:d.results||{},start:d.start||{}}}render()},()=>{});
+  onSnapshot(doc(db,"wm","meta"),s=>{if(s.exists()){const d=s.data()||{};meta={results:d.results||{},start:d.start||{},ticker:d.ticker||"",tickerTs:d.tickerTs||0}}render()},()=>{});
   onSnapshot(collection(db,"tipps"),q=>{
     clearTimeout(to);
     tips=q.docs.map(d=>{const v=d.data()||{};return Object.assign({},v,{uid:v.uid||d.id})});
