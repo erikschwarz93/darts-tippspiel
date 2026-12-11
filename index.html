@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="de"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Darts-WM Tippspiel 2027</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e100f);--ink:light-dark(#111311,#f1f1ee);--mut:light-dark(#5b605d,#a2a8a4);--line:light-dark(#e1e4e1,#2a2e2c);--card:light-dark(#f5f6f5,#171a19);--red:#d7262b;--grn:#138a43;--grnS:light-dark(#e2f3e8,#123220)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
+button{font:inherit;color:inherit;cursor:pointer}input,select{font:inherit;font-size:16px}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.w{max-width:1000px;margin:0 auto;padding:0 16px}.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{background:#0b0b0b;color:#fff;border-bottom:6px solid var(--red);overflow:hidden}
+header .w{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:16px;padding-block:22px}
+header h1{font-size:clamp(34px,8vw,52px)}
+header p{margin:8px 0 0;color:#c9ccca}
+#me{margin-top:8px;font-weight:600;color:#fff}
+header svg{width:clamp(96px,26vw,180px);height:auto;margin-right:-10px}
+</style>
+<header><div class="w"><div><h1>Darts-WM<br>Tippspiel 2027</h1><p>Ally Pally · 11. Dez. – 3. Jan. · 128 Spieler</p><div id="me"></div><button id="out" hidden style="margin-top:8px;background:none;border:1px solid #666;color:#fff;border-radius:8px;min-height:40px;padding:0 12px">Abmelden</button></div><svg viewBox="-100 -100 200 200" aria-hidden="true" id="board"></svg></div></header>
+<style>
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .w{display:flex;gap:2px;overflow-x:auto}
+nav button{flex:none;border:0;background:none;padding:12px 14px;min-height:48px;font-weight:600;border-bottom:3px solid transparent;color:var(--mut)}
+nav button[aria-selected=true]{color:var(--ink);border-color:var(--grn)}
+#status{margin:10px 0 0;min-height:1.5em;color:var(--mut);font-size:15px}
+.note{color:var(--mut);font-size:15px}
+.sec{margin:26px 0 6px;display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.sec h2{font-size:30px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 14px;min-height:44px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.day{font-weight:700;color:var(--mut);margin:18px 0 6px;font-size:14px}
+.m{border:1px solid var(--line);border-radius:12px;background:var(--card);padding:10px;margin:8px 0}
+.pl{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center}
+.p{border:2px solid var(--line);background:var(--bg);border-radius:10px;padding:10px 8px;min-height:52px;text-align:center;font-weight:600;overflow-wrap:anywhere}
+.p[aria-pressed=true]{border-color:var(--grn);background:var(--grnS)}
+.p:disabled{cursor:default}
+.vs{color:var(--mut);font-size:14px;text-align:center}
+.sd{color:var(--red);font-size:13px;font-weight:700}
+.sc{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:8px}
+.sc button{border:1px solid var(--line);background:var(--bg);border-radius:8px;min-width:56px;min-height:44px;font-weight:600}
+.sc button[aria-pressed=true]{background:var(--grn);color:#fff;border-color:var(--grn)}
+.meta{display:flex;justify-content:space-between;gap:4px 10px;flex-wrap:wrap;font-size:14px;color:var(--mut);margin-top:8px}
+.ok{color:var(--grn);font-weight:700}.bad{color:var(--red);font-weight:700}
+.res{font-family:"Barlow Condensed",sans-serif;font-size:26px;font-weight:700;color:var(--ink)}
+.win{color:var(--grn);font-weight:700}
+.box{border:1px solid var(--line);border-radius:12px;padding:16px;background:var(--card);margin:16px 0}
+.box h2{font-size:28px;margin-bottom:6px}
+.btn{background:var(--red);color:#fff;border:0;border-radius:10px;padding:10px 20px;min-height:44px;font-weight:700}
+.in{border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg);color:var(--ink);min-height:44px;width:100%}
+table{width:100%;border-collapse:collapse}
+th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{font-size:14px;color:var(--mut)}.n{text-align:right}
+tr.me td{background:var(--grnS)}
+.adm{display:flex;gap:4px;flex-wrap:wrap;justify-content:center;margin-top:8px;border-top:1px dashed var(--line);padding-top:8px}
+.adm button{border:1px solid var(--red);background:none;border-radius:8px;min-height:40px;padding:0 10px;font-size:14px}
+ol.rules li{margin:8px 0}
+</style>
+<nav><div class="w">
+<button data-t="tipp" aria-selected="true">Tippen</button><button data-t="spiele" aria-selected="false">Spiele</button><button data-t="rang" aria-selected="false">Rangliste</button><button data-t="regeln" aria-selected="false">Regeln</button>
+</div></nav>
+<main class="w"><p id="status">Lade Tippspiel …</p><div id="view"></div><p class="note" style="margin:40px 0 24px">Auslosung und Spielplan: PDC, Stand 30.11.2026. Zeiten in deutscher Zeit.</p></main>
+<script type="module">
+import CONFIG from "./config.js";
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut,sendPasswordResetEmail} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getFirestore,doc,setDoc,getDoc,onSnapshot,collection} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+{
+const DRAW=[["Luke Littler","Christian Kist",1],["Maik Kuivenhoven","Adam Sevada"],["Joe Cullen","Tommy Morris",32],["Scott Williams","Jeffrey de Zwaan"],["Chris Dobey","Cor Dekker",16],["Ian White","Kam Weng Cheng"],["Kevin Doets","Dawid Herberg",17],["Connor Scutt","Carl Wilson"],["James Wade","Beau Greaves",8],["Gabriel Clemens","Mal Cuming"],["Cameron Menzies","Jack Drayton",25],["Jeffrey de Graaf","David Fidler"],["Nathan Aspinall","Jimmy van Schie",9],["Callan Rydz","Kaya Baysal"],["Rob Cross","Derek Coulson",24],["Ricardo Pietreczko","Daniel Klose"],
+["Luke Humphries","Owen Bates",4],["Bradley Brooks","Paul Krohne"],["William O'Connor","Lihao Wen",29],["Ritchie Edhouse","Darius Labanauskas"],["Josh Rock","Adam Gawlas",13],["James Hurrell","Charlie Manby"],["Jermaine Wattimena","Jesus Salate",20],["Ricky Evans","Darryl Pilgrim"],["Jonny Clayton","Joe Hunt",5],["Cristo Reyes","Archie Self"],["Andrew Gilding","Lok Yin Lee",28],["Kim Huybrechts","Haruki Muramatsu"],["Martin Schindler","Mario Vandenbogaerde",12],["Karel Sedlacek","David Munyua"],["Krzysztof Ratajski","Jim Long",21],["Sebastian Bialecki","Christian Perez"],
+["Gian van Veen","Fred Krueger",2],["Peter Wright","Henry Coates"],["Daryl Gurney","Andras Borbely",31],["Mensur Suljovic","Stef Kosters"],["Danny Noppert","Brayden Hall",15],["Justin Hood","Daniel Larsson"],["Gary Anderson","Jurjen van der Velde",18],["Michael Smith","Brody Klinge"],["Ross Smith","Rusty-Jake Rodriguez",7],["Rob Owen","David Cameron"],["Niels Zonneveld","Gary Mawson",26],["Madars Razma","Paolo Nebrida"],["Stephen Bunting","Motomu Sakai",10],["Lukas Wenig","Vicky Pruim"],["Dirk van Duijvenbode","Rudie van Staden",23],["Raymond van Barneveld","Gemma Hayter"],
+["Gerwyn Price","Raymond Smith",3],["Alan Soutar","Alexander Merkx"],["Niko Springer","Tom Bissell",30],["Brendan Dolan","Ryuta Arihara"],["Ryan Searle","Tom Sykes",14],["Mickey Mansell","Cam Crabtree"],["Luke Woodhouse","Ben Robb",19],["Richard Veenstra","Man Lok Leung"],["Michael van Gerwen","Jose Marques",6],["Keane Barry","Fallon Sherrock"],["Ryan Joyce","Leon Weber",27],["Mike De Decker","Nitin Kumar"],["Wessel Nijman","Jamai van den Herik",11],["Max Hopp","Greg Ritchie"],["Damon Heta","Anton Ostlund",22],["Dave Chisnall","Lisa Ashton"]];
+const SESS=[["2026-12-11T20:00","Joe Cullen","Max Hopp","Luke Littler","Jeffrey de Graaf"],["2026-12-12T13:30","Scott Williams","Cameron Menzies","Callan Rydz","Wessel Nijman"],["2026-12-12T20:00","Maik Kuivenhoven","Niels Zonneveld","James Wade","Gabriel Clemens"],["2026-12-13T13:30","Ian White","Connor Scutt","Andrew Gilding","Chris Dobey"],["2026-12-13T20:00","Madars Razma","Lukas Wenig","Gian van Veen","Gary Anderson"],["2026-12-14T13:30","Kim Huybrechts","Rob Cross","Ross Smith","Michael Smith"],["2026-12-14T20:00","Justin Hood","Daryl Gurney","Alan Soutar","Ryan Searle"],["2026-12-15T13:30","Cristo Reyes","James Hurrell","Jonny Clayton","Damon Heta"],["2026-12-15T20:00","Sebastian Bialecki","Rob Owen","Kevin Doets","Josh Rock"],["2026-12-16T13:30","Karel Sedlacek","Raymond van Barneveld","Luke Humphries","Niko Springer"],["2026-12-16T20:00","Mensur Suljovic","Ritchie Edhouse","Dirk van Duijvenbode","Stephen Bunting"],["2026-12-17T20:00","Bradley Brooks","Jermaine Wattimena","Gerwyn Price","Ricky Evans"],["2026-12-18T13:30","Brendan Dolan","Ryan Joyce","Peter Wright","Martin Schindler"],["2026-12-18T20:00","Mickey Mansell","Keane Barry","Michael van Gerwen","William O'Connor"],["2026-12-19T13:30","Richard Veenstra","Dave Chisnall","Krzysztof Ratajski","Danny Noppert"],["2026-12-19T20:00","Mike De Decker","Ricardo Pietreczko","Nathan Aspinall","Luke Woodhouse"]];
+const CHAMP_LOCK="2026-12-20T13:30:00+01:00";
+const RN=[null,{n:"1. Runde",bo:5,c:64},{n:"2. Runde",bo:5,c:32},{n:"3. Runde",bo:7,c:16},{n:"Achtelfinale",bo:7,c:8},{n:"Viertelfinale",bo:9,c:4},{n:"Halbfinale",bo:11,c:2},{n:"Finale",bo:13,c:1}];
+const TABS=["tipp","spiele","rang","regeln"];
+const SEED={};DRAW.forEach(d=>{if(d[2])SEED[d[0]]=d[2]});
+const START0={};
+SESS.forEach(s=>s.slice(1).forEach(nm=>{const i=DRAW.findIndex(d=>d[0]===nm||d[1]===nm);if(i>=0)START0["1-"+i]=s[0]+":00+01:00"}));
+let meta={results:{},start:{}},tips=[],uid=null,owner=false,db=null,ready=false,mine=null;
+let tab=TABS.includes(location.hash.slice(1))?location.hash.slice(1):"tipp",tf="open",sr=null,saving=false,pending=false,tmr=null,dirty=false,msg="";
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const setSt=t=>{$("#status").textContent=t};
+const res=id=>{const x=(meta.results||{})[id];return x&&(x.w===0||x.w===1)?x:null};
+const sx=s=>esc(String(s||"").replace("-",":"));
+function players(r,i){return r===1?[DRAW[i][0],DRAW[i][1]]:[winner(r-1,2*i),winner(r-1,2*i+1)]}
+function winner(r,i){const x=res(r+"-"+i);if(!x)return null;return players(r,i)[x.w]||null}
+const startOf=id=>(meta.start||{})[id]||START0[id]||null;
+function locked(id){if(res(id))return true;const s=startOf(id);return !!s&&Date.now()>=new Date(s).getTime()}
+const champLocked=()=>Date.now()>=new Date(CHAMP_LOCK).getTime();
+function scores(bo){const t=(bo+1)/2,a=[];for(let l=0;l<t;l++)a.push(t+"-"+l);for(let l=t-1;l>=0;l--)a.push(l+"-"+t);return a}
+function pts(p,id){const x=res(id);if(!x||!p||(p.w!==0&&p.w!==1))return null;if(p.w!==x.w)return 0;return p.s&&p.s===x.s?3:1}
+function score(t){let p=0,w=0,e=0;const pk=t.picks||{};for(const id in pk){const v=pts(pk[id],id);if(v==null)continue;p+=v;if(v>0)w++;if(v===3)e++}const c=winner(7,0);const cp=c&&t.champ===c?10:0;return{p:p+cp,w,e,cp}}
+function all(){const o=[];for(let r=1;r<=7;r++)for(let i=0;i<RN[r].c;i++){const pl=players(r,i);o.push({r,i,id:r+"-"+i,pl,known:!!(pl[0]&&pl[1])})}return o}
+const seedT=n=>SEED[n]?` <span class="sd">(${SEED[n]})</span>`:"";
+const fmt=s=>new Date(s).toLocaleString("de-DE",{weekday:"short",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})+" Uhr";
+function curRound(){for(let r=1;r<=7;r++){if(all().some(m=>m.r===r&&!res(m.id)))return r}return 7}
+
+function card(m){
+  const p=(mine&&mine.picks[m.id])||{},L=locked(m.id),x=res(m.id);
+  const b=k=>`<button class="p" data-pick="${m.id}" data-w="${k}" aria-pressed="${p.w===k}" ${L?"disabled":""}>${esc(m.pl[k])}${seedT(m.pl[k])}${x&&x.w===k?' <span class="win">✓</span>':""}</button>`;
+  let h=`<div class="m"><div class="pl">${b(0)}<span class="vs">${x?`<span class="res">${sx(x.s)}</span>`:"vs"}</span>${b(1)}</div>`;
+  if((p.w===0||p.w===1)&&!L){const o=scores(RN[m.r].bo).filter(s=>{const[a,c]=s.split("-").map(Number);return p.w===0?a>c:c>a});h+=`<div class="sc">${o.map(s=>`<button data-sc="${m.id}" data-s="${s}" aria-pressed="${p.s===s}">${sx(s)}</button>`).join("")}</div>`}
+  const st=startOf(m.id);
+  const left=x?"Beendet":L?"Tippschluss vorbei":st?"Tippschluss "+fmt(st):"Termin folgt";
+  let right="";
+  if(p.w===0||p.w===1){right=`Dein Tipp: ${esc(m.pl[p.w])}${p.s?" "+sx(p.s):""}`;const v=pts(p,m.id);if(v!=null)right+=v>0?` · <span class="ok">+${v}</span>`:` · <span class="bad">0</span>`}
+  else right=L?"Kein Tipp":"Tippe auf den Sieger";
+  return h+`<div class="meta"><span>${left}</span><span>${right}</span></div></div>`;
+}
+
+function rTipp(){
+  if(!db)return `<div class="box"><h2>Noch nicht eingerichtet</h2><p>In der Datei config.js fehlen die Firebase-Daten. Siehe ANLEITUNG.md.</p></div>`;
+  if(!uid)return `<div class="box"><h2>Anmelden</h2><p>Melde dich mit E-Mail und Passwort an. Beim ersten Mal auf „Neu registrieren“ tippen.</p><form id="au"><p><input class="in" id="em" type="email" placeholder="E-Mail" autocomplete="email" required></p><p><input class="in" id="pw" type="password" placeholder="Passwort (mind. 6 Zeichen)" autocomplete="current-password" required minlength="6"></p><p style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-a="in">Anmelden</button><button class="chip" data-a="reg">Neu registrieren</button><button class="chip" type="button" data-reset="1">Passwort vergessen</button></p></form>${msg?`<p class="bad">${esc(msg)}</p>`:""}</div>`;
+  if(!mine&&!ready)return `<p class="note">Lade deine Tipps …</p>`;
+  if(!mine)return `<div class="box"><h2>Mitspielen</h2><p>Wähle einen Spielernamen für die Rangliste.</p><form id="su"><input class="in" id="nm" maxlength="30" placeholder="Spielername" autocomplete="nickname" required><p><button class="btn">Anmelden</button></p></form>${msg?`<p class="bad">${esc(msg)}</p>`:""}</div>`;
+  const cl=champLocked();
+  const names=DRAW.flatMap(d=>[d[0],d[1]]).sort((a,b)=>(SEED[a]||99)-(SEED[b]||99)||a.localeCompare(b));
+  let h=`<div class="box"><h2>Dein Weltmeister</h2><p class="note">10 Punkte, wenn er den Titel holt. ${cl?"Tippschluss ist vorbei.":"Tippbar bis "+fmt(CHAMP_LOCK)+"."}</p><select class="in" id="champ" ${cl?"disabled":""}><option value="">– Spieler wählen –</option>${names.map(n=>`<option value="${esc(n)}" ${mine.champ===n?"selected":""}>${esc(n)}${SEED[n]?" ("+SEED[n]+")":""}</option>`).join("")}</select></div>`;
+  const open=all().filter(m=>m.known&&!locked(m.id)),done=open.filter(m=>{const w=mine.picks[m.id]?.w;return w===0||w===1}).length;
+  h+=`<div class="chips"><button class="chip" data-tf="open" aria-pressed="${tf==="open"}">Offene Spiele (${open.length})</button><button class="chip" data-tf="all" aria-pressed="${tf==="all"}">Alle mit Ergebnis</button></div>`;
+  if(tf==="open")h+=`<p class="note">${done} von ${open.length} offenen Spielen getippt. Neue Paarungen erscheinen, sobald die Sieger feststehen.</p>`;
+  const ms=all().filter(m=>m.known&&(tf==="all"?locked(m.id):!locked(m.id)));
+  if(!ms.length)h+=`<p class="note">${tf==="open"?"Gerade gibt es keine offenen Spiele.":"Noch keine beendeten Spiele."}</p>`;
+  const rs=tf==="all"?[7,6,5,4,3,2,1]:[1,2,3,4,5,6,7];
+  for(const r of rs){
+    const t=s=>s?new Date(s).getTime():Infinity;
+    const rm=ms.filter(m=>m.r===r).sort((a,b)=>tf==="all"?t(startOf(b.id))-t(startOf(a.id))||a.i-b.i:t(startOf(a.id))-t(startOf(b.id))||a.i-b.i);
+    if(!rm.length)continue;
+    h+=`<div class="sec"><h2>${RN[r].n}</h2><span class="note">Best of ${RN[r].bo} Sätzen</span></div>`;
+    let last=null;
+    for(const m of rm){const st=startOf(m.id);const d=st?new Date(st).toLocaleDateString("de-DE",{weekday:"long",day:"numeric",month:"long"})+", "+new Date(st).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})+" Uhr":"Termin folgt";if(d!==last){h+=`<div class="day">${esc(d)}</div>`;last=d}h+=card(m)}
+  }
+  return h;
+}
+
+function rSpiele(){
+  if(sr==null)sr=curRound();
+  let h=`<div class="chips">${[1,2,3,4,5,6,7].map(r=>`<button class="chip" data-sr="${r}" aria-pressed="${sr===r}">${RN[r].n}</button>`).join("")}</div><p class="note">${RN[sr].n} · Best of ${RN[sr].bo} Sätzen. Wer wie getippt hat, siehst du nach Tippschluss.</p>`;
+  for(let i=0;i<RN[sr].c;i++){
+    const id=sr+"-"+i,pl=players(sr,i),x=res(id),kn=!!(pl[0]&&pl[1]);
+    const nm=k=>pl[k]?`<span class="${x&&x.w===k?"win":""}">${esc(pl[k])}${seedT(pl[k])}</span>`:`<span class="note">offen</span>`;
+    h+=`<div class="m"><div class="pl"><div>${nm(0)}</div><span class="res">${x?sx(x.s):"–"}</span><div style="text-align:end">${nm(1)}</div></div>`;
+    if(kn&&locked(id)){const c=[0,0];tips.forEach(t=>{const w=t.picks&&t.picks[id]&&t.picks[id].w;if(w===0||w===1)c[w]++});h+=`<div class="meta"><span>Tipps: ${c[0]}× ${esc(pl[0])}</span><span>${c[1]}× ${esc(pl[1])}</span></div>`}
+    else if(kn){const st=startOf(id);h+=`<div class="meta"><span>${st?fmt(st):"Termin folgt"}</span></div>`}
+    if(owner&&kn)h+=`<div class="adm">${scores(RN[sr].bo).map(s=>`<button data-res="${id}" data-s="${s}">${sx(s)}</button>`).join("")}${x?`<button data-res="${id}" data-s="">löschen</button>`:""}${!locked(id)?`<button data-lock="${id}">Tipps sperren</button>`:""}</div>`;
+    h+=`</div>`;
+  }
+  if(owner)h+=`<p class="note">Nur der Admin sieht die roten Knöpfe: Ergebnis aus Sicht des linken Spielers eintragen.</p><div class="box"><h2>Ergebnisse importieren</h2><p class="note">Hier den Ergebnis-Code einfügen, den du von Claude bekommst.</p><textarea class="in" id="imp" rows="4" style="font-family:monospace;font-size:14px"></textarea><p><button class="btn" data-imp="1">Importieren</button></p></div>`;
+  return h;
+}
+
+function rRang(){
+  if(!tips.length)return `<div class="sec"><h2>Rangliste</h2></div><p class="note">Noch keine Mitspieler.</p>`;
+  const rows=tips.map(t=>Object.assign({t},score(t))).sort((a,b)=>b.p-a.p||b.e-a.e||String(a.t.name).localeCompare(String(b.t.name)));
+  const cl=champLocked();let rank=0,prev="";
+  return `<div class="sec"><h2>Rangliste</h2><span class="note">${tips.length} Mitspieler</span></div><div class="scroll"><table><thead><tr><th>#</th><th>Name</th><th class="n">Punkte</th><th class="n">Sieger</th><th class="n">Exakt</th>${cl?"<th>Weltmeister-Tipp</th>":""}</tr></thead><tbody>${rows.map((r,i)=>{const k=r.p+"/"+r.e;if(k!==prev){rank=i+1;prev=k}return `<tr class="${r.t.uid===uid?"me":""}"><td>${rank}</td><td>${esc(r.t.name||"Unbekannt")}</td><td class="n"><b>${r.p}</b></td><td class="n">${r.w}</td><td class="n">${r.e}</td>${cl?`<td>${esc(r.t.champ||"–")}${r.cp?' <span class="ok">+10</span>':""}</td>`:""}</tr>`}).join("")}</tbody></table></div>`;
+}
+
+function rRegeln(){return `<div class="sec"><h2>So funktioniert's</h2></div><ol class="rules">
+<li>Melde dich unter „Tippen“ mit einem Spielernamen an.</li>
+<li>Tippe bei jedem Spiel den Sieger. Danach kannst du zusätzlich das Satzergebnis wählen.</li>
+<li><b>Richtiger Sieger: 1 Punkt.</b> Sieger und exaktes Satzergebnis: <b>3 Punkte</b>.</li>
+<li><b>Weltmeister-Tipp: 10 Punkte</b>, tippbar bis zum Start der 2. Runde (${esc(fmt(CHAMP_LOCK))}).</li>
+<li>Tippschluss ist der Beginn der Session, in der das Spiel läuft. Bis dahin kannst du deinen Tipp ändern.</li>
+<li>Nach jeder Runde erscheinen die neuen Paarungen mit den Siegern automatisch und können neu getippt werden.</li>
+<li>Bei Punktgleichheit liegt vorne, wer mehr exakte Ergebnisse hat.</li></ol>
+<p class="note">Formate: 1. und 2. Runde Best of 5 Sätze, 3. Runde und Achtelfinale Best of 7, Viertelfinale Best of 9, Halbfinale Best of 11, Finale Best of 13.</p>`}
+
+function render(){
+  const a=document.activeElement;
+  if(a&&a.matches&&a.matches("#view input,#view select")){dirty=true;return}
+  dirty=false;
+  document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.t===tab)));
+  $("#me").textContent=mine&&mine.name?"Angemeldet als "+mine.name:"";
+  $("#view").innerHTML=tab==="tipp"?rTipp():tab==="spiele"?rSpiele():tab==="rang"?rRang():rRegeln();
+}
+
+function save(){clearTimeout(tmr);tmr=setTimeout(flush,500)}
+async function flush(){
+  tmr=null;if(saving){pending=true;return}
+  saving=true;setSt("Speichere …");
+  try{await setDoc(doc(db,"tipps",uid),{uid,name:mine.name,champ:mine.champ||"",picks:mine.picks,ts:Date.now()});setSt("Gespeichert ✓")}
+  catch(e){setSt("Speichern hat nicht geklappt. Bitte nochmal tippen.")}
+  saving=false;if(pending){pending=false;flush()}
+}
+async function setRes(id,s,lockNow,imp){
+  try{
+    const ref=doc(db,"wm","meta"),sn=await getDoc(ref);
+    const d=sn.exists()?JSON.parse(JSON.stringify(sn.data())):{};d.results=d.results||{};d.start=d.start||{};
+    if(imp){Object.assign(d.results,imp.results||{});Object.assign(d.start,imp.start||{})}
+    else if(lockNow)d.start[id]=new Date().toISOString();
+    else if(!s)delete d.results[id];
+    else{const[a,b]=s.split("-").map(Number);d.results[id]={w:a>b?0:1,s}}
+    d.updated=Date.now();await setDoc(ref,d);setSt("Gespeichert ✓");
+  }catch(e){setSt("Speichern hat nicht geklappt: "+(e.code||e.message||""))}
+}
+
+document.querySelector("nav").addEventListener("click",e=>{const b=e.target.closest("button[data-t]");if(!b)return;tab=b.dataset.t;try{history.replaceState(null,"","#"+tab)}catch(_){location.hash=tab}render()});
+window.addEventListener("hashchange",()=>{const h=location.hash.slice(1);if(TABS.includes(h)&&h!==tab){tab=h;render()}});
+$("#view").addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+  if(d.tf){tf=d.tf;render();return}
+  if(d.sr){sr=+d.sr;render();return}
+  if(d.imp&&owner){let o;try{o=JSON.parse($("#imp").value)}catch(_){setSt("Der Code ist ungültig.");return}if(!o||typeof o!=="object"){setSt("Der Code ist ungültig.");return}setRes(null,null,false,o);return}
+  if(d.reset){const em=$("#em").value.trim();if(!em){msg="Bitte erst die E-Mail eintragen.";render();return}sendPasswordResetEmail(auth,em).then(()=>{msg="";setSt("E-Mail zum Zurücksetzen verschickt.")}).catch(er=>{msg=authErr(er);render()});return}
+  if(d.res!==undefined&&owner){setRes(d.res,d.s,false);return}
+  if(d.lock&&owner){setRes(d.lock,"",true);return}
+  if(!mine)return;
+  if(d.pick){const id=d.pick;if(locked(id))return;const w=+d.w,c=mine.picks[id]||{};mine.picks[id]=c.w===w?{w,s:c.s||null}:{w,s:null};save();render()}
+  if(d.sc){const id=d.sc;if(locked(id))return;const c=mine.picks[id]||{};mine.picks[id]={w:c.w,s:c.s===d.s?null:d.s};save();render()}
+});
+$("#view").addEventListener("change",e=>{if(e.target.id==="champ"&&mine&&!champLocked()){mine.champ=e.target.value;save()}});
+const authErr=e=>({"auth/invalid-credential":"E-Mail oder Passwort falsch.","auth/wrong-password":"E-Mail oder Passwort falsch.","auth/user-not-found":"Kein Konto mit dieser E-Mail. Bitte registrieren.","auth/email-already-in-use":"Diese E-Mail ist schon registriert. Bitte anmelden.","auth/weak-password":"Das Passwort braucht mindestens 6 Zeichen.","auth/invalid-email":"Die E-Mail ist ungültig."}[e.code]||"Das hat nicht geklappt ("+(e.code||"Fehler")+").");
+$("#view").addEventListener("submit",e=>{e.preventDefault();
+  if(e.target.id==="au"){const em=$("#em").value.trim(),pw=$("#pw").value,reg=e.submitter&&e.submitter.dataset.a==="reg";msg="";setSt(reg?"Registriere …":"Melde an …");(reg?createUserWithEmailAndPassword:signInWithEmailAndPassword)(auth,em,pw).then(()=>setSt("")).catch(er=>{setSt("");msg=authErr(er);render()});return}
+  if(e.target.id!=="su")return;const n=$("#nm").value.trim();if(!n){msg="Bitte einen Namen eingeben.";render();return}if(tips.some(t=>t.uid!==uid&&String(t.name).toLowerCase()===n.toLowerCase())){msg="Den Namen gibt es schon.";render();return}msg="";mine={name:n,champ:"",picks:{}};$("#nm").blur();flush();render()});
+document.addEventListener("focusout",()=>setTimeout(()=>{if(dirty)render()},0));
+
+{const g=['<circle r="99" fill="#1c1c1c"/>'],P=(r,a)=>(r*Math.cos(a)).toFixed(2)+" "+(r*Math.sin(a)).toFixed(2);
+for(let k=0;k<20;k++){const a0=(k*18-99)*Math.PI/180,a1=((k+1)*18-99)*Math.PI/180,ev=k%2===0;
+const seg=(r0,r1,c)=>g.push(`<path d="M${P(r0,a0)}L${P(r1,a0)}A${r1} ${r1} 0 0 1 ${P(r1,a1)}L${P(r0,a1)}A${r0} ${r0} 0 0 0 ${P(r0,a0)}Z" fill="${c}"/>`);
+seg(64,74,ev?"#d7262b":"#138a43");seg(38,64,ev?"#111":"#eee3c8");seg(31,38,ev?"#d7262b":"#138a43");seg(10,31,ev?"#111":"#eee3c8")}
+g.push('<circle r="10" fill="#138a43"/><circle r="4.5" fill="#d7262b"/>');$("#board").innerHTML=g.join("")}
+
+render();
+setInterval(()=>{if(!saving)render()},60000);
+let auth=null;
+function useMine(){const m=uid&&tips.find(t=>t.uid===uid);if(m&&!saving&&!pending&&!tmr)mine={name:m.name||"",champ:m.champ||"",picks:JSON.parse(JSON.stringify(m.picks||{}))}}
+if(!CONFIG||!CONFIG.firebase||!CONFIG.firebase.apiKey||String(CONFIG.firebase.apiKey).includes("HIER")){setSt("");render()}
+else{
+  const app=initializeApp(CONFIG.firebase);auth=getAuth(app);db=getFirestore(app);
+  const admins=(CONFIG.adminEmails||[]).map(x=>String(x).toLowerCase());
+  const to=setTimeout(()=>{if(!ready)setSt("Die Verbindung dauert länger als üblich …")},10000);
+  onSnapshot(doc(db,"wm","meta"),s=>{if(s.exists()){const d=s.data()||{};meta={results:d.results||{},start:d.start||{}}}render()},()=>{});
+  onSnapshot(collection(db,"tipps"),q=>{
+    clearTimeout(to);
+    tips=q.docs.map(d=>{const v=d.data()||{};return Object.assign({},v,{uid:v.uid||d.id})});
+    useMine();
+    if(!q.metadata.fromCache)ready=true;
+    if(/^(Lade|Die Verbindung)/.test($("#status").textContent))setSt("");
+    render();
+  },()=>{clearTimeout(to);setSt("Die Tipps konnten nicht geladen werden. Sind die Firestore-Regeln eingetragen?")});
+  onAuthStateChanged(auth,u=>{
+    uid=u?u.uid:null;owner=!!(u&&u.email&&admins.includes(u.email.toLowerCase()));mine=null;
+    $("#out").hidden=!u;useMine();if(/^(Lade)/.test($("#status").textContent))setSt("");render();
+  });
+  $("#out").addEventListener("click",()=>signOut(auth));
+}
+}
+</script>
+</body></html>
