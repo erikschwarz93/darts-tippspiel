@@ -71,6 +71,7 @@ ol.rules li{margin:8px 0}
 .bm span:first-child{overflow:hidden;text-overflow:ellipsis}
 .bm .wn{font-weight:700;color:var(--grn)}
 .bm .tp{box-shadow:inset 3px 0 0 var(--red)}
+.bm .bt{font-size:12px;color:var(--mut);padding:3px 8px;background:var(--bg)}
 </style>
 <style>
 .tk{background:var(--red);color:#fff;overflow:hidden;white-space:nowrap;font-weight:700;min-height:40px;display:flex;align-items:center}
@@ -209,7 +210,7 @@ function rBaum(){
   const cols=[];
   if(bq<4){for(let r=1;r<=5;r++){const n=RN[r].c/4;cols.push({r,from:bq*n,to:bq*n+n})}}
   else{for(let r=5;r<=7;r++)cols.push({r,from:0,to:RN[r].c})}
-  const H=(cols[0].to-cols[0].from)*66+30;
+  const H=(cols[0].to-cols[0].from)*86+30;
   h+=`<div class="tree">`;
   for(const c of cols){
     h+=`<div class="col" style="min-height:${H}px"><h3>${RN[c.r].n}</h3><div class="cb">`;
@@ -217,7 +218,8 @@ function rBaum(){
       const id=c.r+"-"+i,pl=players(c.r,i),x=res(id),sc=x?String(x.s).split("-"):["",""];
       const mp=mine&&mine.picks[id];const mw=mp&&(mp.w===0||mp.w===1)?mp.w:null;
       const row=k=>`<div class="${x&&x.w===k?"wn":""} ${mw===k?"tp":""}"><span>${pl[k]?esc(pl[k]):'<span class="note">offen</span>'}${pl[k]&&SEED[pl[k]]?` <span class="sd">${SEED[pl[k]]}</span>`:""}</span><span>${esc(sc[k]||"")}</span></div>`;
-      h+=`<div class="bm">${row(0)}${row(1)}</div>`;
+      const st=startOf(id);const ses=st?new Date(st).toLocaleString("de-DE",{weekday:"short",day:"2-digit",month:"2-digit"})+" · "+(new Date(st).getHours()<17?"Nachmittag":"Abend")+" "+new Date(st).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"}):"";
+      h+=`<div class="bm">${row(0)}${row(1)}${ses&&!x?`<div class="bt">${esc(ses)}</div>`:""}</div>`;
     }
     h+=`</div></div>`;
   }
@@ -238,22 +240,22 @@ function rRegeln(){return `<div class="sec"><h2>So funktioniert's</h2></div><ol 
 let tkLast=null;
 function tickerText(){
   const parts=[];
-  if(meta.ticker)parts.push("+++ "+meta.ticker);
-  const ms=all().filter(m=>m.known);
-  const tm=s=>s?new Date(s).getTime():0;
-  const now=Date.now();
-  const live=ms.filter(m=>!res(m.id)&&startOf(m.id)&&tm(startOf(m.id))<=now&&now-tm(startOf(m.id))<5*3600e3).sort((a,b)=>tm(startOf(a.id))-tm(startOf(b.id)));
-  if(live.length)parts.push("Jetzt im Ally Pally: "+live.map(m=>m.pl[0]+" – "+m.pl[1]).join(" · "));
-  const done=ms.filter(m=>res(m.id)).sort((a,b)=>b.r-a.r||tm(startOf(b.id))-tm(startOf(a.id))||b.i-a.i).slice(0,6);
-  if(done.length)parts.push("Ergebnisse: "+done.map(m=>{const x=res(m.id);return m.pl[0]+" "+String(x.s).replace("-",":")+" "+m.pl[1]}).join(" · "));
-  const next=ms.filter(m=>!locked(m.id)&&startOf(m.id)).sort((a,b)=>tm(startOf(a.id))-tm(startOf(b.id)));
-  if(next.length){const s0=startOf(next[0].id);const ses=next.filter(m=>startOf(m.id)===s0);parts.push("Als Nächstes, "+fmt(s0)+": "+ses.map(m=>m.pl[0]+" – "+m.pl[1]).join(" · "))}
+  if(meta.ticker)parts.push(meta.ticker);
+  const ms=all().filter(m=>m.known&&startOf(m.id));
+  const tm=m=>new Date(startOf(m.id)).getTime();
+  const dk=d=>{const x=new Date(d);return x.getFullYear()+"-"+x.getMonth()+"-"+x.getDate()};
+  const now=Date.now(),today=dk(now);
+  let day=ms.filter(m=>dk(tm(m))===today);
+  let label="Heute";
+  if(!day.length){const fut=ms.filter(m=>tm(m)>now).sort((a,b)=>tm(a)-tm(b));if(fut.length){const k=dk(tm(fut[0]));day=fut.filter(m=>dk(tm(m))===k);label=new Date(tm(fut[0])).toLocaleDateString("de-DE",{weekday:"long",day:"numeric",month:"numeric"})}}
+  day.sort((a,b)=>tm(a)-tm(b)||a.i-b.i);
+  if(day.length)parts.push(label+": "+day.map(m=>{const x=res(m.id);const t=new Date(tm(m)).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"});return x?`${m.pl[0]} ${String(x.s).replace("-",":")} ${m.pl[1]}`:`${t} ${m.pl[0]} – ${m.pl[1]}`}).join("  ·  "));
   return parts.join("   +++   ");
 }
 function renderTicker(){
   const t=tickerText();if(t===tkLast)return;tkLast=t;
   const el=$("#tk"),sp=$("#tkt");el.hidden=!t;sp.textContent=t;
-  sp.style.animationDuration=Math.max(20,Math.round(t.length*0.18))+"s";
+  sp.style.animationDuration=Math.max(10,Math.round(t.length*0.085))+"s";
 }
 function render(){
   renderTicker();
