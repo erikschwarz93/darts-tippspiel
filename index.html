@@ -63,7 +63,7 @@ tr.me td{background:var(--grnS)}
 ol.rules li{margin:8px 0}
 </style>
 <nav><div class="w">
-<button data-t="tipp" aria-selected="true">Tippen</button><button data-t="spiele" aria-selected="false">Spiele</button><button data-t="rang" aria-selected="false">Rangliste</button><button data-t="regeln" aria-selected="false">Regeln</button>
+<button data-t="tipp" aria-selected="true">Tippen</button><button data-t="spiele" aria-selected="false">Spiele</button><button data-t="alle" aria-selected="false">Alle Tipps</button><button data-t="rang" aria-selected="false">Rangliste</button><button data-t="regeln" aria-selected="false">Regeln</button>
 </div></nav>
 <main class="w"><p id="status">Lade Tippspiel …</p><div id="view"></div><p class="note" style="margin:40px 0 24px">Auslosung und Spielplan: PDC, Stand 30.11.2026. Zeiten in deutscher Zeit.</p></main>
 <script type="module">
@@ -79,7 +79,7 @@ const DRAW=[["Luke Littler","Christian Kist",1],["Maik Kuivenhoven","Adam Sevada
 const SESS=[["2026-12-11T20:00","Joe Cullen","Max Hopp","Luke Littler","Jeffrey de Graaf"],["2026-12-12T13:30","Scott Williams","Cameron Menzies","Callan Rydz","Wessel Nijman"],["2026-12-12T20:00","Maik Kuivenhoven","Niels Zonneveld","James Wade","Gabriel Clemens"],["2026-12-13T13:30","Ian White","Connor Scutt","Andrew Gilding","Chris Dobey"],["2026-12-13T20:00","Madars Razma","Lukas Wenig","Gian van Veen","Gary Anderson"],["2026-12-14T13:30","Kim Huybrechts","Rob Cross","Ross Smith","Michael Smith"],["2026-12-14T20:00","Justin Hood","Daryl Gurney","Alan Soutar","Ryan Searle"],["2026-12-15T13:30","Cristo Reyes","James Hurrell","Jonny Clayton","Damon Heta"],["2026-12-15T20:00","Sebastian Bialecki","Rob Owen","Kevin Doets","Josh Rock"],["2026-12-16T13:30","Karel Sedlacek","Raymond van Barneveld","Luke Humphries","Niko Springer"],["2026-12-16T20:00","Mensur Suljovic","Ritchie Edhouse","Dirk van Duijvenbode","Stephen Bunting"],["2026-12-17T20:00","Bradley Brooks","Jermaine Wattimena","Gerwyn Price","Ricky Evans"],["2026-12-18T13:30","Brendan Dolan","Ryan Joyce","Peter Wright","Martin Schindler"],["2026-12-18T20:00","Mickey Mansell","Keane Barry","Michael van Gerwen","William O'Connor"],["2026-12-19T13:30","Richard Veenstra","Dave Chisnall","Krzysztof Ratajski","Danny Noppert"],["2026-12-19T20:00","Mike De Decker","Ricardo Pietreczko","Nathan Aspinall","Luke Woodhouse"]];
 const CHAMP_LOCK="2026-12-20T13:30:00+01:00";
 const RN=[null,{n:"1. Runde",bo:5,c:64},{n:"2. Runde",bo:5,c:32},{n:"3. Runde",bo:7,c:16},{n:"Achtelfinale",bo:7,c:8},{n:"Viertelfinale",bo:9,c:4},{n:"Halbfinale",bo:11,c:2},{n:"Finale",bo:13,c:1}];
-const TABS=["tipp","spiele","rang","regeln"];
+const TABS=["tipp","spiele","alle","rang","regeln"];
 const SEED={};DRAW.forEach(d=>{if(d[2])SEED[d[0]]=d[2]});
 const START0={};
 SESS.forEach(s=>s.slice(1).forEach(nm=>{const i=DRAW.findIndex(d=>d[0]===nm||d[1]===nm);if(i>=0)START0["1-"+i]=s[0]+":00+01:00"}));
@@ -163,6 +163,28 @@ function rRang(){
   return `<div class="sec"><h2>Rangliste</h2><span class="note">${tips.length} Mitspieler</span></div><div class="scroll"><table><thead><tr><th>#</th><th>Name</th><th class="n">Punkte</th><th class="n">Richtig</th>${cl?"<th>Weltmeister-Tipp</th>":""}</tr></thead><tbody>${rows.map((r,i)=>{const k=String(r.p);if(k!==prev){rank=i+1;prev=k}return `<tr class="${r.t.uid===uid?"me":""}"><td>${rank}</td><td>${esc(r.t.name||"Unbekannt")}</td><td class="n"><b>${r.p}</b></td><td class="n">${r.w}</td>${cl?`<td>${esc(r.t.champ||"–")}${r.cp?' <span class="ok">+10</span>':""}</td>`:""}</tr>`}).join("")}</tbody></table></div>`;
 }
 
+function rAlle(){
+  if(!tips.length)return `<div class="sec"><h2>Alle Tipps</h2></div><p class="note">Noch keine Mitspieler.</p>`;
+  const ps=tips.slice().sort((a,b)=>String(a.name).localeCompare(String(b.name)));
+  const t=s=>s?new Date(s).getTime():0;
+  let h=`<div class="sec"><h2>Alle Tipps</h2><span class="note">${ps.length} Mitspieler</span></div><p class="note">Die Tipps der anderen siehst du ab Tippschluss des jeweiligen Spiels. Bei offenen Spielen siehst du nur, wer schon getippt hat.</p>`;
+  if(champLocked())h+=`<div class="box"><h2>Weltmeister-Tipps</h2>${ps.map(p=>{const c=winner(7,0);return `<div class="meta" style="font-size:16px;color:var(--ink)"><span>${esc(p.name||"Unbekannt")}</span><span>${esc(p.champ||"–")}${c?(p.champ===c?' <span class="ok">✓ +10</span>':' <span class="bad">✗</span>'):""}</span></div>`}).join("")}</div>`;
+  else h+=`<div class="box"><h2>Weltmeister-Tipps</h2><p class="note">Sichtbar ab ${esc(fmt(CHAMP_LOCK))}. Abgegeben: ${ps.filter(p=>p.champ).length} von ${ps.length}.</p></div>`;
+  const ms=all().filter(m=>m.known);
+  const open=ms.filter(m=>!locked(m.id));
+  if(open.length){h+=`<div class="sec"><h2>Noch offen</h2></div>`;h+=`<div class="box">${ps.map(p=>{const n=open.filter(m=>{const w=p.picks&&p.picks[m.id]&&p.picks[m.id].w;return w===0||w===1}).length;return `<div class="meta" style="font-size:16px;color:var(--ink)"><span>${esc(p.name||"Unbekannt")}</span><span>${n} von ${open.length} getippt</span></div>`}).join("")}</div>`}
+  const done=ms.filter(m=>locked(m.id)).sort((a,b)=>b.r-a.r||t(startOf(b.id))-t(startOf(a.id))||a.i-b.i);
+  if(!done.length)return h+`<p class="note">Sobald das erste Spiel beginnt, erscheinen hier die Tipps.</p>`;
+  let lastR=0;
+  for(const m of done){
+    if(m.r!==lastR){h+=`<div class="sec"><h2>${RN[m.r].n}</h2></div>`;lastR=m.r}
+    const x=res(m.id);
+    h+=`<div class="m"><div class="pl"><div class="${x&&x.w===0?"win":""}">${esc(m.pl[0])}${seedT(m.pl[0])}</div><span class="res">${x?sx(x.s):"–"}</span><div class="${x&&x.w===1?"win":""}" style="text-align:end">${esc(m.pl[1])}${seedT(m.pl[1])}</div></div>`;
+    h+=ps.map(p=>{const k=p.picks&&p.picks[m.id];const w=k&&(k.w===0||k.w===1)?k.w:null;let r=w==null?'<span class="note">kein Tipp</span>':esc(m.pl[w]);if(w!=null&&x)r+=w===x.w?' <span class="ok">✓</span>':' <span class="bad">✗</span>';return `<div class="meta" style="color:var(--ink)"><span>${esc(p.name||"Unbekannt")}${p.uid===uid?" (du)":""}</span><span>${r}</span></div>`}).join("");
+    h+=`</div>`;
+  }
+  return h;
+}
 function rRegeln(){return `<div class="sec"><h2>So funktioniert's</h2></div><ol class="rules">
 <li>Melde dich unter „Tippen“ mit einem Spielernamen an.</li>
 <li>Tippe bei jedem Spiel den Sieger.</li>
@@ -179,7 +201,7 @@ function render(){
   dirty=false;
   document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.t===tab)));
   $("#me").textContent=mine&&mine.name?"Angemeldet als "+mine.name:"";
-  $("#view").innerHTML=tab==="tipp"?rTipp():tab==="spiele"?rSpiele():tab==="rang"?rRang():rRegeln();
+  $("#view").innerHTML=tab==="tipp"?rTipp():tab==="spiele"?rSpiele():tab==="rang"?rRang():tab==="alle"?rAlle():rRegeln();
 }
 
 function save(){clearTimeout(tmr);tmr=setTimeout(flush,500)}
