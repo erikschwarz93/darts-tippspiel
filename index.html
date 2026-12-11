@@ -207,6 +207,7 @@ document.querySelector("nav").addEventListener("click",e=>{const b=e.target.clos
 window.addEventListener("hashchange",()=>{const h=location.hash.slice(1);if(TABS.includes(h)&&h!==tab){tab=h;render()}});
 $("#view").addEventListener("click",e=>{
   const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+  if(d.a){lastA=d.a;return}
   if(d.tf){tf=d.tf;render();return}
   if(d.sr){sr=+d.sr;render();return}
   if(d.imp&&owner){let o;try{o=JSON.parse($("#imp").value)}catch(_){setSt("Der Code ist ungültig.");return}if(!o||typeof o!=="object"){setSt("Der Code ist ungültig.");return}setRes(null,null,false,o);return}
@@ -218,9 +219,10 @@ $("#view").addEventListener("click",e=>{
   if(d.sc){const id=d.sc;if(locked(id))return;const c=mine.picks[id]||{};mine.picks[id]={w:c.w,s:c.s===d.s?null:d.s};save();render()}
 });
 $("#view").addEventListener("change",e=>{if(e.target.id==="champ"&&mine&&!champLocked()){mine.champ=e.target.value;save()}});
-const authErr=e=>({"auth/invalid-credential":"E-Mail oder Passwort falsch.","auth/wrong-password":"E-Mail oder Passwort falsch.","auth/user-not-found":"Kein Konto mit dieser E-Mail. Bitte registrieren.","auth/email-already-in-use":"Diese E-Mail ist schon registriert. Bitte anmelden.","auth/weak-password":"Das Passwort braucht mindestens 6 Zeichen.","auth/invalid-email":"Die E-Mail ist ungültig."}[e.code]||"Das hat nicht geklappt ("+(e.code||"Fehler")+").");
+let lastA="in";
+const authErr=e=>({"auth/unauthorized-domain":"Diese Seite ist bei Firebase noch nicht freigegeben (Autorisierte Domains).","auth/operation-not-allowed":"Anmeldung per E-Mail/Passwort ist bei Firebase nicht aktiviert.","auth/too-many-requests":"Zu viele Versuche. Bitte kurz warten.","auth/network-request-failed":"Keine Internetverbindung.","auth/invalid-credential":"E-Mail oder Passwort falsch. Noch kein Konto? Dann „Neu registrieren“ tippen.","auth/wrong-password":"E-Mail oder Passwort falsch.","auth/user-not-found":"Kein Konto mit dieser E-Mail. Bitte registrieren.","auth/email-already-in-use":"Diese E-Mail ist schon registriert. Bitte anmelden.","auth/weak-password":"Das Passwort braucht mindestens 6 Zeichen.","auth/invalid-email":"Die E-Mail ist ungültig."}[e.code]||"Das hat nicht geklappt ("+(e.code||"Fehler")+").");
 $("#view").addEventListener("submit",e=>{e.preventDefault();
-  if(e.target.id==="au"){const em=$("#em").value.trim(),pw=$("#pw").value,reg=e.submitter&&e.submitter.dataset.a==="reg";msg="";setSt(reg?"Registriere …":"Melde an …");(reg?createUserWithEmailAndPassword:signInWithEmailAndPassword)(auth,em,pw).then(()=>setSt("")).catch(er=>{setSt("");msg=authErr(er);render()});return}
+  if(e.target.id==="au"){const em=$("#em").value.trim(),pw=$("#pw").value,reg=lastA==="reg";lastA="in";msg="";setSt(reg?"Registriere …":"Melde an …");(reg?createUserWithEmailAndPassword:signInWithEmailAndPassword)(auth,em,pw).then(()=>setSt("")).catch(er=>{setSt("");msg=authErr(er);render()});return}
   if(e.target.id!=="su")return;const n=$("#nm").value.trim();if(!n){msg="Bitte einen Namen eingeben.";render();return}if(tips.some(t=>t.uid!==uid&&String(t.name).toLowerCase()===n.toLowerCase())){msg="Den Namen gibt es schon.";render();return}msg="";mine={name:n,champ:"",picks:{}};$("#nm").blur();flush();render()});
 document.addEventListener("focusout",()=>setTimeout(()=>{if(dirty)render()},0));
 
