@@ -61,6 +61,11 @@ tr.me td{background:var(--grnS)}
 .adm{display:flex;gap:4px;flex-wrap:wrap;justify-content:center;margin-top:8px;border-top:1px dashed var(--line);padding-top:8px}
 .adm button{border:1px solid var(--red);background:none;border-radius:8px;min-height:40px;padding:0 10px;font-size:14px}
 ol.rules li{margin:8px 0}
+.gr{display:grid;grid-template-columns:minmax(0,1fr) 52px minmax(0,1fr) auto;align-items:center;gap:6px;padding:9px 0;border-bottom:1px solid var(--line)}
+.gl{text-align:end;overflow-wrap:anywhere}.gx{overflow-wrap:anywhere}
+.gs{text-align:center;font-family:"Barlow Condensed",sans-serif;font-size:22px;font-weight:700}
+.ge{border:1px solid var(--line);background:var(--card);border-radius:8px;width:40px;height:40px}
+.gsub{font-size:13px;color:var(--mut);text-align:center;margin:-4px 0 4px}
 .tree{display:flex;gap:10px;overflow-x:auto;padding-bottom:12px;scroll-snap-type:x proximity}
 .col{flex:none;width:172px;scroll-snap-align:start}
 .col h3{font-size:18px;margin:0;height:30px;color:var(--mut)}
@@ -73,14 +78,6 @@ ol.rules li{margin:8px 0}
 .bm .tp{box-shadow:inset 3px 0 0 var(--red)}
 .bm .bt{font-size:12px;color:var(--mut);padding:3px 8px;background:var(--bg);margin-top:auto}
 </style>
-<style>
-.tk{background:var(--red);color:#fff;overflow:hidden;white-space:nowrap;font-weight:700;min-height:40px;display:flex;align-items:center}
-.tk span{display:inline-block;flex:none;width:max-content;padding-left:100vw;animation:tk 40s linear infinite}
-.tk:hover span{animation-play-state:paused}
-@keyframes tk{to{transform:translateX(-100%)}}
-@media (prefers-reduced-motion:reduce){.tk{white-space:normal}.tk span{padding:8px 16px}}
-</style>
-<div class="tk" id="tk" hidden><span id="tkt"></span></div>
 <nav><div class="w">
 <button data-t="tipp" aria-selected="true">Tippen</button><button data-t="spiele" aria-selected="false">Spiele</button><button data-t="baum" aria-selected="false">Turnierbaum</button><button data-t="alle" aria-selected="false">Alle Tipps</button><button data-t="rang" aria-selected="false">Rangliste</button><button data-t="regeln" aria-selected="false">Regeln</button>
 </div></nav>
@@ -103,7 +100,7 @@ const SEED={};DRAW.forEach(d=>{if(d[2])SEED[d[0]]=d[2]});
 const START0={};
 SESS.forEach(s=>s.slice(1).forEach(nm=>{const i=DRAW.findIndex(d=>d[0]===nm||d[1]===nm);if(i>=0)START0["1-"+i]=s[0]+":00+01:00"}));
 let meta={results:{},start:{}},tips=[],uid=null,owner=false,db=null,ready=false,mine=null;
-let bq=0;let tab=TABS.includes(location.hash.slice(1))?location.hash.slice(1):"tipp",tf="open",sr=null,saving=false,pending=false,tmr=null,dirty=false,msg="";
+let bq=0,ed=null;let tab=TABS.includes(location.hash.slice(1))?location.hash.slice(1):"tipp",tf="open",sr=null,saving=false,pending=false,tmr=null,dirty=false,msg="";
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const setSt=t=>{$("#status").textContent=t};
@@ -161,17 +158,26 @@ function rTipp(){
 
 function rSpiele(){
   if(sr==null)sr=curRound();
-  let h=`<div class="chips">${[1,2,3,4,5,6,7].map(r=>`<button class="chip" data-sr="${r}" aria-pressed="${sr===r}">${RN[r].n}</button>`).join("")}</div><p class="note">${RN[sr].n} · Best of ${RN[sr].bo} Sätzen. Wer wie getippt hat, siehst du nach Tippschluss.</p>`;
-  for(let i=0;i<RN[sr].c;i++){
-    const id=sr+"-"+i,pl=players(sr,i),x=res(id),kn=!!(pl[0]&&pl[1]);
-    const nm=k=>pl[k]?`<span class="${x&&x.w===k?"win":""}">${esc(pl[k])}${seedT(pl[k])}</span>`:`<span class="note">offen</span>`;
-    h+=`<div class="m"><div class="pl"><div>${nm(0)}</div><span class="res">${x?sx(x.s):"–"}</span><div style="text-align:end">${nm(1)}</div></div>`;
-    if(kn&&locked(id)){const c=[0,0];tips.forEach(t=>{const w=t.picks&&t.picks[id]&&t.picks[id].w;if(w===0||w===1)c[w]++});h+=`<div class="meta"><span>Tipps: ${c[0]}× ${esc(pl[0])}</span><span>${c[1]}× ${esc(pl[1])}</span></div>`}
-    else if(kn){const st=startOf(id);h+=`<div class="meta"><span>${st?fmt(st):"Termin folgt"}</span></div>`}
-    if(owner&&kn)h+=`<div class="adm">${scores(RN[sr].bo).map(s=>`<button data-res="${id}" data-s="${s}">${sx(s)}</button>`).join("")}${x?`<button data-res="${id}" data-s="">löschen</button>`:""}${!locked(id)?`<button data-lock="${id}">Tipps sperren</button>`:""}</div>`;
-    h+=`</div>`;
+  const tm=id=>{const s=startOf(id);return s?new Date(s).getTime():Infinity};
+  let h=`<div class="chips">${[1,2,3,4,5,6,7].map(r=>`<button class="chip" data-sr="${r}" aria-pressed="${sr===r}">${RN[r].n}</button>`).join("")}</div>`;
+  const ms=[];for(let i=0;i<RN[sr].c;i++){const id=sr+"-"+i,pl=players(sr,i);ms.push({i,id,pl,kn:!!(pl[0]&&pl[1])})}
+  const kn=ms.filter(m=>m.kn).sort((a,b)=>tm(a.id)-tm(b.id)||a.i-b.i),unk=ms.length-kn.length;
+  const done=kn.filter(m=>res(m.id)).length;
+  h+=`<p class="note">Best of ${RN[sr].bo} Sätzen · ${done} von ${RN[sr].c} Spielen beendet${owner?" · Zum Eintragen auf ✎ tippen":""}</p>`;
+  let last=null;
+  for(const m of kn){
+    const st=startOf(m.id),x=res(m.id);
+    const g=st?new Date(st).toLocaleDateString("de-DE",{weekday:"long",day:"numeric",month:"long"})+" · "+new Date(st).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})+" Uhr":"Termin folgt";
+    if(g!==last){h+=`<div class="day">${esc(g)}</div>`;last=g}
+    const nm=k=>`<span class="${x&&x.w===k?"win":""}">${esc(m.pl[k])}${seedT(m.pl[k])}</span>`;
+    let sub="";
+    if(locked(m.id)){const c=[0,0];tips.forEach(t=>{const w=t.picks&&t.picks[m.id]&&t.picks[m.id].w;if(w===0||w===1)c[w]++});if(c[0]+c[1])sub=`Tipps ${c[0]} : ${c[1]}`}
+    h+=`<div class="gr"><div class="gl">${nm(0)}</div><div class="gs">${x?sx(x.s):"–"}</div><div class="gx">${nm(1)}</div>${owner?`<button class="ge" data-ed="${m.id}" aria-label="Ergebnis eintragen">✎</button>`:""}</div>`;
+    if(sub)h+=`<div class="gsub">${sub}</div>`;
+    if(owner&&ed===m.id)h+=`<div class="adm">${scores(RN[sr].bo).map(s=>`<button data-res="${m.id}" data-s="${s}">${sx(s)}</button>`).join("")}${x?`<button data-res="${m.id}" data-s="">löschen</button>`:""}${!locked(m.id)?`<button data-lock="${m.id}">Tipps sperren</button>`:""}</div>`;
   }
-  if(owner)h+=`<p class="note">Nur der Admin sieht die roten Knöpfe: Ergebnis aus Sicht des linken Spielers eintragen.</p><div class="box"><h2>Ticker-Nachricht</h2><p class="note">Erscheint im roten Laufband, z. B. „Littler führt 2:0“. Leer lassen und speichern zum Entfernen.</p><input class="in" id="tkin" maxlength="300" value="${esc(meta.ticker||"")}"><p><button class="btn" data-tk="1">Ticker speichern</button></p></div><div class="box"><h2>Ergebnisse importieren</h2><p class="note">Hier den Ergebnis-Code einfügen, den du von Claude bekommst.</p><textarea class="in" id="imp" rows="4" style="font-family:monospace;font-size:14px"></textarea><p><button class="btn" data-imp="1">Importieren</button></p></div>`;
+  if(unk)h+=`<p class="note" style="margin-top:16px">${unk} ${unk===1?"Spiel steht":"Spiele stehen"} noch nicht fest – die Paarungen erscheinen, sobald die Vorrunde gespielt ist.</p>`;
+  if(owner)h+=`<details class="box"><summary style="font-weight:700;cursor:pointer;min-height:32px">Ergebnisse importieren (Code von Claude)</summary><p class="note">Hier den Ergebnis-Code einfügen, den du von Claude bekommst.</p><textarea class="in" id="imp" rows="4" style="font-family:monospace;font-size:14px"></textarea><p><button class="btn" data-imp="1">Importieren</button></p></details>`;
   return h;
 }
 
@@ -238,28 +244,8 @@ function rRegeln(){return `<div class="sec"><h2>So funktioniert's</h2></div><ol 
 <li>Bei Punktgleichheit teilen sich die Spieler den Platz.</li></ol>
 <p class="note">Formate: 1. und 2. Runde Best of 5 Sätze, 3. Runde und Achtelfinale Best of 7, Viertelfinale Best of 9, Halbfinale Best of 11, Finale Best of 13.</p>`}
 
-let tkLast=null;
-function tickerText(){
-  const parts=[];
-  if(meta.ticker)parts.push(meta.ticker);
-  const ms=all().filter(m=>m.known&&startOf(m.id));
-  const tm=m=>new Date(startOf(m.id)).getTime();
-  const dk=d=>{const x=new Date(d);return x.getFullYear()+"-"+x.getMonth()+"-"+x.getDate()};
-  const now=Date.now(),today=dk(now);
-  let day=ms.filter(m=>dk(tm(m))===today);
-  let label="Heute";
-  if(!day.length){const fut=ms.filter(m=>tm(m)>now).sort((a,b)=>tm(a)-tm(b));if(fut.length){const k=dk(tm(fut[0]));day=fut.filter(m=>dk(tm(m))===k);label=new Date(tm(fut[0])).toLocaleDateString("de-DE",{weekday:"long",day:"numeric",month:"numeric"})}}
-  day.sort((a,b)=>tm(a)-tm(b)||a.i-b.i);
-  if(day.length)parts.push(label+": "+day.map(m=>{const x=res(m.id);const t=new Date(tm(m)).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"});return x?`${m.pl[0]} ${String(x.s).replace("-",":")} ${m.pl[1]}`:`${t} ${m.pl[0]} – ${m.pl[1]}`}).join("  ·  "));
-  return parts.join("   +++   ");
-}
-function renderTicker(){
-  const t=tickerText();if(t===tkLast)return;tkLast=t;
-  const el=$("#tk"),sp=$("#tkt");el.hidden=!t;sp.textContent=t;
-  sp.style.animationDuration=Math.max(8,Math.round(t.length*0.05+6))+"s";
-}
+
 function render(){
-  renderTicker();
   const a=document.activeElement;
   if(a&&a.matches&&a.matches("#view input,#view select")){dirty=true;return}
   dirty=false;
@@ -296,10 +282,10 @@ $("#view").addEventListener("click",e=>{
   if(d.tf){tf=d.tf;render();return}
   if(d.sr){sr=+d.sr;render();return}
   if(d.bq){bq=+d.bq;render();return}
-  if(d.tk&&owner){setRes(null,null,false,{ticker:$("#tkin").value.trim()});return}
+  if(d.ed&&owner){ed=ed===d.ed?null:d.ed;render();return}
   if(d.imp&&owner){let o;try{o=JSON.parse($("#imp").value)}catch(_){setSt("Der Code ist ungültig.");return}if(!o||typeof o!=="object"){setSt("Der Code ist ungültig.");return}setRes(null,null,false,o);return}
   if(d.reset){const em=$("#em").value.trim();if(!em){msg="Bitte erst die E-Mail eintragen.";render();return}sendPasswordResetEmail(auth,em).then(()=>{msg="";setSt("E-Mail zum Zurücksetzen verschickt.")}).catch(er=>{msg=authErr(er);render()});return}
-  if(d.res!==undefined&&owner){setRes(d.res,d.s,false);return}
+  if(d.res!==undefined&&owner){ed=null;setRes(d.res,d.s,false);return}
   if(d.lock&&owner){setRes(d.lock,"",true);return}
   if(!mine)return;
   if(d.pick){const id=d.pick;if(locked(id))return;const w=+d.w,c=mine.picks[id]||{};mine.picks[id]=c.w===w?{w,s:c.s||null}:{w,s:null};save();render()}
